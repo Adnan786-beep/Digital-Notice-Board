@@ -46,6 +46,7 @@ const initialNotices = [
 const loginScreen = document.querySelector("#login-screen");
 const portalScreen = document.querySelector("#portal-screen");
 const loginForm = document.querySelector("#login-form");
+const passwordDialog = document.querySelector("#password-dialog");
 const loginError = document.querySelector("#login-error");
 const noticeList = document.querySelector("#notice-list");
 const searchInput = document.querySelector("#notice-search");
@@ -58,6 +59,8 @@ let currentRole = "STUDENT";
 let currentUser = "";
 let selectedFilter = "All";
 let toastTimeout;
+
+document.querySelector("#forgot-password").addEventListener("click", () => passwordDialog.showModal());
 
 function showToast(message) {
   toast.textContent = message;
@@ -165,6 +168,7 @@ loginForm.addEventListener("submit", event => {
   loginError.hidden = true;
   loginScreen.hidden = true;
   portalScreen.hidden = false;
+  document.body.classList.remove("login-page");
   document.querySelector("#account-name").textContent = currentUser;
   document.querySelector("#account-role").textContent = currentRole === "TEACHER" ? "TEACHER" : "STUDENT";
   document.querySelector("#welcome-title").textContent = `Welcome, ${currentUser}`;
@@ -180,6 +184,7 @@ document.querySelector("#logout-button").addEventListener("click", () => {
   loginForm.reset();
   portalScreen.hidden = true;
   loginScreen.hidden = false;
+  document.body.classList.add("login-page");
   currentRole = "STUDENT";
   roleButtons.forEach(button => {
     const selected = button.dataset.role === "STUDENT";

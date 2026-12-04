@@ -13,7 +13,7 @@ python -m http.server 8000
 
 Then visit `http://localhost:8000/`.
 
-Sign-in is a front-end demonstration only: any non-empty username and password opens the selected role. It does not verify accounts, so do not enter a real password. Notices created or removed by a teacher are stored only in that browser and are not shared with other visitors.
+Sign-in is a front-end demonstration only: any non-empty username and password opens the selected role. It does not verify accounts, so do not enter a real password. **Forgot password?** displays contact guidance only; it does not send a reset email. Notices created or removed by a teacher are stored only in that browser and are not shared with other visitors.
 
 ## Deploy to Vercel
 

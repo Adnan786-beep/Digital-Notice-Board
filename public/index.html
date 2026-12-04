@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="/app.css">
     <script src="/app.js" defer></script>
   </head>
-  <body>
+  <body class="login-page">
     <header class="site-header">
       <a class="brand" href="/" aria-label="GNIMS Digital Notice Board home">
         <span class="brand-mark">GNIMS</span>
@@ -18,11 +18,13 @@
       <span class="header-caption">STUDENT &amp; TEACHER PORTAL</span>
     </header>
 
-    <main id="login-screen" class="login-layout">
-      <section class="login-card" aria-labelledby="login-title">
-        <p class="section-label">GNIMS CAMPUS PORTAL</p>
-        <h1 id="login-title">Sign in</h1>
-        <p class="login-intro">Select your account type and sign in to view campus notices.</p>
+    <main id="login-screen" class="login-layout" aria-labelledby="login-title">
+      <section class="login-card" aria-label="Student and teacher sign in">
+        <header class="login-heading">
+          <p class="section-label">GNIMS CAMPUS PORTAL</p>
+          <h1 id="login-title">Welcome back</h1>
+          <p>Please enter your details to continue.</p>
+        </header>
 
         <div class="role-options" role="group" aria-label="Choose account type">
           <button class="role-option is-selected" type="button" data-role="STUDENT" aria-pressed="true">Student</button>
@@ -35,29 +37,22 @@
 
           <label for="password">Password</label>
           <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+          <div class="login-help-row">
+            <button class="forgot-password" id="forgot-password" type="button" aria-haspopup="dialog" aria-controls="password-dialog">Forgot password?</button>
+          </div>
 
           <p class="login-error" id="login-error" role="alert" hidden>Please enter your email or username and password.</p>
           <button class="primary-button login-submit" id="login-submit" type="submit">Sign in as Student</button>
         </form>
-
-        <p class="demo-note"><strong>Class demo:</strong> any email and password opens a preview. This page does not verify accounts; don't enter a real password.</p>
       </section>
-
-      <aside class="login-info">
-        <div class="info-heading">
-          <span class="info-monogram">G</span>
-          <div><strong>GNIMS</strong><span>Since 1966</span></div>
-        </div>
-        <h2>Campus notices,<br>in one place.</h2>
-        <p>Find updates about exams, classes, events and placements from the GNIMS community.</p>
-        <div class="info-list">
-          <div><span class="info-number">01</span><span>Academic announcements</span></div>
-          <div><span class="info-number">02</span><span>Events and activities</span></div>
-          <div><span class="info-number">03</span><span>Placement updates</span></div>
-        </div>
-        <span class="info-location">MUMBAI, MAHARASHTRA</span>
-      </aside>
     </main>
+
+    <dialog class="password-dialog" id="password-dialog" aria-labelledby="password-dialog-title">
+      <p class="section-label">ACCOUNT HELP</p>
+      <h2 id="password-dialog-title">Forgot your password?</h2>
+      <p>Password reset is not available here. Please contact the GNIMS department office for account help.</p>
+      <form method="dialog"><button class="primary-button" type="submit">Close</button></form>
+    </dialog>
 
     <main id="portal-screen" class="portal-screen" hidden>
       <header class="portal-header">

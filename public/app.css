@@ -21,40 +21,43 @@ button:focus-visible { outline: 2px solid #7698b1; outline-offset: 2px; }
 .brand-name small { color: #707c88; font-size: 10px; }
 .header-caption, .section-label { color: #718092; font-size: 10px; font-weight: 700; letter-spacing: .85px; }
 
-.login-layout { display: grid; grid-template-areas: "info login"; grid-template-columns: minmax(300px, 420px) minmax(340px, 430px); gap: 22px; justify-content: center; align-items: center; min-height: calc(100vh - 120px); margin: 0 auto; padding: 18px 24px; }
+.login-layout { width: 100%; max-width: 1440px; display: grid; grid-template-areas: "info login"; grid-template-columns: minmax(0, 1.12fr) minmax(0, .95fr); gap: 32px; justify-content: center; align-items: center; min-height: calc(100vh - 120px); margin: 0 auto; padding: 28px clamp(28px, 5vw, 72px); }
 .login-card, .login-info { border: 1px solid #dfe4e9; border-radius: 5px; background: #fff; }
-.login-card { grid-area: login; padding: 25px 34px 19px; }
-.login-card .section-label { margin: 0 0 9px; }
-.login-card h1 { margin: 0; color: #1d344c; font-size: 28px; font-weight: 600; }
-.login-intro { margin: 7px 0 17px; color: #647282; font-size: 12px; line-height: 1.5; }
-.role-options { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 16px; padding: 3px; border: 1px solid #e1e5e9; border-radius: 4px; background: #f6f7f8; }
-.role-option { min-height: 33px; border: 1px solid transparent; border-radius: 3px; background: transparent; color: #667484; font-size: 11px; font-weight: 600; }
+.login-card { grid-area: login; padding: 25px 42px 22px; }
+.login-card .section-label { margin: 0 0 8px; }
+.login-card h1 { margin: 0; color: #1d344c; font-size: 32px; font-weight: 600; }
+.login-intro { margin: 7px 0 14px; color: #647282; font-size: 13px; line-height: 1.5; }
+.role-options { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 16px; padding: 4px; border: 1px solid #e1e5e9; border-radius: 4px; background: #f6f7f8; }
+.role-option { min-height: 38px; border: 1px solid transparent; border-radius: 3px; background: transparent; color: #667484; font-size: 13px; font-weight: 600; }
 .role-option:hover { color: #173553; }
 .role-option.is-selected { border-color: #dce2e7; background: #fff; color: #173553; box-shadow: 0 1px 2px #1c344b0d; }
 #login-form { display: grid; gap: 6px; }
-#login-form label, .post-form label { margin-top: 5px; color: #3a4b5c; font-size: 11px; font-weight: 600; }
+#login-form label { margin-top: 3px; color: #3a4b5c; font-size: 13px; font-weight: 600; }
+.post-form label { margin-top: 5px; color: #3a4b5c; font-size: 11px; font-weight: 600; }
 #login-form input, .post-form input, .post-form select, .post-form textarea, #notice-search { width: 100%; min-height: 36px; padding: 8px 10px; border: 1px solid #ccd4dc; border-radius: 3px; outline: none; background: #fff; color: #26394b; font-size: 12px; }
+#login-form input { min-height: 42px; padding: 9px 12px; font-size: 14px; }
 #login-form input:focus, .post-form input:focus, .post-form select:focus, .post-form textarea:focus, #notice-search:focus { border-color: #5a87aa; box-shadow: 0 0 0 2px #47789a1c; }
 #login-form input::placeholder, .post-form input::placeholder, .post-form textarea::placeholder, #notice-search::placeholder { color: #9aa4ad; }
 .primary-button { min-height: 37px; padding: 0 14px; border: 1px solid #174b73; border-radius: 3px; background: #1d5b87; color: #fff; font-size: 11px; font-weight: 600; }
 .primary-button:hover { background: #174b73; }
-.login-submit { min-height: 38px; margin-top: 6px; }
+.login-card .primary-button { min-height: 44px; font-size: 14px; }
+.login-submit { min-height: 44px; margin-top: 6px; }
 .secondary-button { min-height: 34px; padding: 0 12px; border: 1px solid #cbd4dc; border-radius: 3px; background: #fff; color: #526272; font-size: 11px; font-weight: 600; }
 .secondary-button:hover { background: #f7f8f9; }
-.demo-note { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid #e9edf0; color: #77828c; font-size: 9px; line-height: 1.5; }
+.demo-note { margin: 12px 0 0; padding-top: 9px; border-top: 1px solid #e9edf0; color: #77828c; font-size: 10px; line-height: 1.5; }
 .demo-note strong { color: #526170; }
 .login-error { margin: 3px 0; color: #a43838; font-size: 11px; }
 
-.login-info { grid-area: info; position: relative; display: flex; flex-direction: column; min-height: 405px; padding: 27px 31px; background: #eaf0f4; }
+.login-info { grid-area: info; position: relative; display: flex; flex-direction: column; min-height: 450px; padding: 26px 42px; background: #eaf0f4; }
 .info-heading { display: flex; align-items: center; gap: 10px; }
-.info-monogram { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid #9cadba; border-radius: 50%; color: #24445f; font-family: Georgia, serif; font-size: 20px; }
-.info-heading div { display: grid; gap: 3px; }.info-heading strong { color: #24445f; font-size: 11px; letter-spacing: .4px; }.info-heading div span { color: #788794; font-size: 9px; }
-.login-info h2 { margin: 31px 0 9px; color: #1e3c56; font-family: Georgia, "Times New Roman", serif; font-size: 29px; font-weight: 400; line-height: 1.2; }
-.login-info>p { max-width: 290px; margin: 0; color: #5e6f7c; font-size: 12px; line-height: 1.7; }
-.info-list { display: grid; gap: 0; margin-top: 18px; border-top: 1px solid #d1dce3; }
-.info-list div { display: flex; align-items: center; gap: 12px; min-height: 43px; border-bottom: 1px solid #d1dce3; color: #40586c; font-size: 11px; }
-.info-number { color: #718897; font-size: 9px; font-weight: 700; }
-.info-location { margin-top: auto; padding-top: 22px; color: #7d8c97; font-size: 9px; font-weight: 700; letter-spacing: 1px; }
+.info-monogram { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid #9cadba; border-radius: 50%; color: #24445f; font-family: Georgia, serif; font-size: 24px; }
+.info-heading div { display: grid; gap: 4px; }.info-heading strong { color: #24445f; font-size: 13px; letter-spacing: .4px; }.info-heading div span { color: #788794; font-size: 11px; }
+.login-info h2 { margin: 25px 0 9px; color: #1e3c56; font-family: Georgia, "Times New Roman", serif; font-size: 36px; font-weight: 400; line-height: 1.2; }
+.login-info>p { max-width: 390px; margin: 0; color: #5e6f7c; font-size: 14px; line-height: 1.7; }
+.info-list { display: grid; gap: 0; margin-top: 16px; border-top: 1px solid #d1dce3; }
+.info-list div { display: flex; align-items: center; gap: 12px; min-height: 43px; border-bottom: 1px solid #d1dce3; color: #40586c; font-size: 13px; }
+.info-number { color: #718897; font-size: 11px; font-weight: 700; }
+.info-location { margin-top: auto; padding-top: 17px; color: #7d8c97; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
 
 .portal-screen { width: 100%; max-width: 1440px; margin: 25px auto 38px; padding: 0 clamp(24px, 4vw, 64px); }
 .portal-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 19px 0; border-bottom: 1px solid #dfe4e9; }
@@ -118,6 +121,10 @@ button:focus-visible { outline: 2px solid #7698b1; outline-offset: 2px; }
 .site-footer { display: flex; align-items: center; justify-content: space-between; gap: 15px; min-height: 46px; max-width: 1440px; margin: 0 auto; padding: 10px clamp(24px, 4vw, 64px); border-top: 1px solid #dfe4e9; color: #89949d; font-size: 10px; }
 .toast { position: fixed; right: 20px; bottom: 20px; max-width: calc(100% - 40px); padding: 11px 15px; border: 1px solid #dce3e8; border-radius: 4px; background: #fff; color: #3c586e; font-size: 11px; box-shadow: 0 3px 12px #20394f1a; opacity: 0; pointer-events: none; transform: translateY(5px); transition: opacity .15s, transform .15s; }
 .toast.is-visible { opacity: 1; transform: translateY(0); }
+
+@media (max-width: 850px) {
+  .login-layout { grid-template-areas: "login" "info"; grid-template-columns: minmax(0, 600px); gap: 20px; min-height: auto; padding: 24px; }
+}
 
 @media (max-width: 700px) {
   .site-header { height: 66px; padding: 0 17px; }.brand-mark { width: 39px; height: 33px; font-size: 9px; }.brand-name strong { font-size: 13px; }.brand-name small { max-width: 210px; font-size: 9px; }.header-caption { display: none; }

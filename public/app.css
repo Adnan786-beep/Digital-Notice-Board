@@ -26,9 +26,6 @@ button:focus-visible { outline: 2px solid #7698b1; outline-offset: 2px; }
 .login-heading h1 { margin: 0; color: #26394b; font-size: 26px; font-weight: 700; line-height: 1.2; }
 .login-heading p:last-child { margin: 8px 0 0; color: #647282; font-size: 14px; line-height: 1.5; }
 .login-card { width: 100%; max-width: 560px; padding: 30px 40px; border: 1px solid #dfe4e9; border-radius: 16px; background: #fff; box-shadow: 0 12px 32px rgba(23, 53, 83, .1); }
-.service-notice { margin-top: 20px; padding: 14px 16px; border: 1px solid #dfe4e9; border-radius: 12px; background: #f7f9fa; color: #465769; font-size: 14px; line-height: 1.6; }
-.service-notice strong { color: #26394b; }
-.service-notice p { margin: 6px 0 0; }
 .role-select-wrap { position: relative; margin: 3px 0 9px; }
 .role-select-icon { position: absolute; z-index: 1; left: 13px; top: 14px; width: 18px; height: 18px; color: #6f8090; pointer-events: none; }
 .role-select { width: 100%; min-height: 46px; padding: 10px 42px 10px 42px; border: 1px solid #ccd4dc; border-radius: 12px; outline: none; appearance: none; background-color: #fff; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364758b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; color: #26394b; font-size: 14px; font-weight: 500; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
@@ -78,6 +75,8 @@ button:focus-visible { outline: 2px solid #7698b1; outline-offset: 2px; }
 .summary-counts span { display: grid; gap: 4px; }
 .summary-counts strong { color: #264b68; font-size: 23px; font-weight: 600; }
 .portal-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+.public-board-grid { grid-template-columns: minmax(0, 1fr); }
+.public-board-note { margin: -8px 0 18px; padding: 11px 14px; border: 1px solid #d5e0e8; border-radius: 12px; background: #f7f9fa; color: #536879; font-size: 13px; line-height: 1.5; }
 .board-panel, .events-panel { border: 1px solid #dfe4e9; border-radius: 16px; background: #fff; }
 .board-panel { padding: 24px; }
 .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
@@ -97,6 +96,7 @@ button:focus-visible { outline: 2px solid #7698b1; outline-offset: 2px; }
 .notice-meta { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; color: #788590; font-size: 11px; }
 .category-tag { color: #4a6b85; font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
 .priority-tag { padding: 4px 8px; border-radius: 999px; background: #f8ecea; color: #a44f46; font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.priority-tag.is-normal { background: #f1f5f9; color: #475569; }
 .posted-time { margin-left: auto; color: #929ca5; }
 .notice-card h3 { margin: 0 0 8px; color: #2a4054; font-size: 19px; font-weight: 700; }
 .notice-description { margin: 0; color: #657483; font-size: 14px; font-weight: 400; line-height: 1.6; white-space: pre-line; }

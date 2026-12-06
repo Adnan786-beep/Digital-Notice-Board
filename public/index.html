@@ -4,26 +4,104 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#173553">
-    <meta name="description" content="Sign-in is temporarily unavailable while secure authentication is configured.">
+    <meta name="description" content="Public sample notice board for the GNIMS Digital Notice Board.">
     <title>GNIMS Digital Notice Board</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/app.css">
   </head>
-  <body class="login-page">
-    <main class="login-layout">
-      <section class="login-card" aria-labelledby="service-title">
-        <header class="login-heading">
-          <p class="section-label">GNIMS DIGITAL NOTICE BOARD</p>
-          <h1 id="service-title">Sign-in temporarily unavailable</h1>
-          <p>Secure account authentication is being configured for this site.</p>
-        </header>
-        <div class="service-notice" role="status">
-          <strong>For your security</strong>
-          <p>Do not enter or share account passwords on this page. Please use GNIMS's verified channels for official notices and account support.</p>
+  <body>
+    <header class="portal-screen portal-header">
+      <div>
+        <p class="section-label">GURU NANAK INSTITUTE OF MANAGEMENT STUDIES</p>
+        <h1>Digital Notice Board</h1>
+      </div>
+      <span class="role-label">Public view</span>
+    </header>
+    <main class="portal-screen">
+      <section class="welcome-bar" aria-labelledby="welcome-title">
+        <div>
+          <p class="section-label">CAMPUS UPDATES</p>
+          <h2 id="welcome-title">Notice board</h2>
+          <p>Browse sample announcements from the GNIMS community.</p>
+        </div>
+        <div class="summary-counts">
+          <span><strong>4</strong> sample notices</span>
+          <span><strong>1</strong> urgent</span>
         </div>
       </section>
+      <p class="public-board-note" role="note">This public preview contains sample notices only. It is not connected to live MySQL data and does not support sign-in or posting.</p>
+      <div class="portal-grid public-board-grid">
+        <section class="board-panel" aria-labelledby="board-title">
+          <div class="panel-heading">
+            <div>
+              <h2 id="board-title">Latest notices</h2>
+              <p>Example announcements for preview</p>
+            </div>
+          </div>
+          <div class="notice-list">
+            <article class="notice-card is-urgent">
+              <div class="notice-meta">
+                <span class="category-tag">Exams</span>
+                <span class="priority-tag">Urgent</span>
+                <span class="posted-time">Today</span>
+              </div>
+              <h3>End-semester examination timetable</h3>
+              <p class="notice-description">The end-semester timetable is available from your department office. Please check your subject, date and reporting time.</p>
+              <footer class="notice-footer">
+                <span>Posted by</span><strong class="notice-author">Prof. Ifrah Kampoo</strong>
+                <span class="subject-tag">Advanced Java</span>
+                <span class="notice-expiry">Valid till 20 Jan 2027</span>
+              </footer>
+            </article>
+            <article class="notice-card">
+              <div class="notice-meta">
+                <span class="category-tag">Academic</span>
+                <span class="priority-tag is-normal">Normal</span>
+                <span class="posted-time">Yesterday</span>
+              </div>
+              <h3>Management case study presentations</h3>
+              <p class="notice-description">Final-year groups should submit their presentation decks to the course coordinator by Friday. Presentation slots will be shared in class.</p>
+              <footer class="notice-footer">
+                <span>Posted by</span><strong class="notice-author">Prof. Mansi</strong>
+                <span class="subject-tag">Software Project Management (SPM)</span>
+                <span class="notice-expiry">Valid till 15 Dec 2026</span>
+              </footer>
+            </article>
+            <article class="notice-card">
+              <div class="notice-meta">
+                <span class="category-tag">Events</span>
+                <span class="priority-tag is-normal">Normal</span>
+                <span class="posted-time">2 days ago</span>
+              </div>
+              <h3>GNIMS Winter Social</h3>
+              <p class="notice-description">Join friends for an evening of music, food and activities. Open to students and faculty.</p>
+              <footer class="notice-footer">
+                <span>Posted by</span><strong class="notice-author">Student Council</strong>
+                <span class="notice-expiry">Valid till 18 Dec 2026</span>
+              </footer>
+            </article>
+            <article class="notice-card">
+              <div class="notice-meta">
+                <span class="category-tag">Placement</span>
+                <span class="priority-tag is-normal">Normal</span>
+                <span class="posted-time">3 days ago</span>
+              </div>
+              <h3>Resume and interview preparation workshop</h3>
+              <p class="notice-description">The placement cell is hosting a practical session on interview preparation. Contact your class coordinator for registration details.</p>
+              <footer class="notice-footer">
+                <span>Posted by</span><strong class="notice-author">GNIMS Placement Cell</strong>
+                <span class="notice-expiry">Valid till 19 Dec 2026</span>
+              </footer>
+            </article>
+          </div>
+        </section>
+      </div>
     </main>
+    <footer class="site-footer">
+      <span>GNIMS · Digital Notice Board</span>
+      <span>Sample preview · Not live data</span>
+    </footer>
   </body>
 </html>

@@ -79,24 +79,30 @@ public class WebPortalServer {
 
         String html = """
             <!DOCTYPE html><html><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
+            <link rel='preconnect' href='https://fonts.googleapis.com'>
+            <link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>
+            <link href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap' rel='stylesheet'>
             <title>GNIMS - Digital Notice Board</title>
             <style>
-              *{box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;margin:0;padding:0}
+              *{box-sizing:border-box;font-family:'Inter','Segoe UI',system-ui,sans-serif;margin:0;padding:0}
+              body,input,select,textarea,p{font-family:'Inter','Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+              h1,h2,h3,.title,button{font-family:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif}
+              h1,h2,h3,.title{letter-spacing:-.02em}
               body{display:flex;min-height:100vh;background:#f1f5f9}
               .left{flex:1;background:linear-gradient(135deg,#0f172a,#1d4ed8);color:#fff;padding:60px;display:flex;flex-direction:column;justify-content:center}
               .badge{background:#2563eb;padding:8px 14px;border-radius:12px;font-size:12px;font-weight:700;letter-spacing:1px;width:fit-content;margin-bottom:24px}
-              .left h1{font-size:42px;line-height:1.15;margin-bottom:18px}
-              .left p{color:#cbd5e1;font-size:16px;max-width:440px;line-height:1.6}
+              .left h1{font-size:42px;font-weight:700;line-height:1.15;letter-spacing:-.02em;margin-bottom:18px}
+              .left p{color:#cbd5e1;font-size:14px;font-weight:400;max-width:440px;line-height:1.6}
               .right{flex:1;display:flex;align-items:center;justify-content:center;padding:32px;background:#fff}
               .card{width:100%;max-width:450px;border:1px solid #e2e8f0;border-radius:16px;padding:36px;box-shadow:0 10px 25px rgba(0,0,0,.04)}
-              h2{font-size:26px;color:#0f172a;margin-bottom:6px}
-              .sub{color:#64748b;font-size:14px;margin-bottom:22px}
-              .role-select{display:block;width:100%;margin-bottom:18px;padding:11px 40px 11px 42px;border:1px solid #cbd5e1;border-radius:12px;background-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364758b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;font-size:14px;color:#0f172a;appearance:none}
+              h2{font-size:26px;font-weight:700;color:#0f172a;margin-bottom:6px}
+              .sub{color:#64748b;font-size:14px;font-weight:400;margin-bottom:22px}
+              .role-select{display:block;width:100%;margin-bottom:18px;padding:11px 40px 11px 42px;border:1px solid #cbd5e1;border-radius:12px;background-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364758b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;font-size:14px;font-weight:500;color:#0f172a;appearance:none}
               .role-select:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 3px #3b82f633}
               .role-wrap{position:relative}
               .role-wrap svg{position:absolute;left:13px;top:11px;color:#64748b}
               label.lbl{display:block;font-size:13px;font-weight:600;color:#334155;margin:14px 0 6px}
-              input[type=email],input[type=password]{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:12px;font-size:14px}
+              input[type=email],input[type=password]{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:12px;font-size:14px;font-weight:500}
               button{width:100%;margin-top:22px;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;transition:background-color .18s,border-color .18s,color .18s,box-shadow .18s,transform .18s}
               button:hover{background:#1d4ed8}
               .err{background:#fee2e2;color:#b91c1c;padding:10px;border-radius:12px;font-size:13px;margin-bottom:14px}
@@ -258,12 +264,19 @@ public class WebPortalServer {
 
         String html = """
             <!DOCTYPE html><html><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
+            <link rel='preconnect' href='https://fonts.googleapis.com'>
+            <link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>
+            <link href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap' rel='stylesheet'>
             <title>GNIMS Notice Board</title>
             <style>
-              *{box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;margin:0;padding:0}
+              *{box-sizing:border-box;font-family:'Inter','Segoe UI',system-ui,sans-serif;margin:0;padding:0}
+              body,input,select,textarea,p{font-family:'Inter','Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+              h1,h2,h3,.title,button{font-family:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif}
+              h1,h2,h3,.title{letter-spacing:-.02em}
               body{background:#f1f5f9;color:#0f172a}
               header{background:#0f172a;color:#fff;padding:16px 32px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
               header a{color:#93c5fd;text-decoration:none;font-size:14px;font-weight:600}
+              header strong{font-family:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;font-size:18px;font-weight:700;letter-spacing:-.02em}
               .wrap{max-width:920px;margin:28px auto;padding:0 16px}
               .postbox,.notice{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.03)}
               .post-trigger{display:block;width:auto;margin:0 0 18px auto;padding:10px 16px;border-radius:12px}
@@ -277,11 +290,11 @@ public class WebPortalServer {
               .modal-actions button{width:auto;margin:0;border-radius:12px}
               .cancel-modal{background:#e2e8f0;color:#334155}
               .cancel-modal:hover{background:#cbd5e1}
-              .subject-tag{display:inline-block;margin-left:7px;padding:3px 8px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-size:11px}
+              .subject-tag{display:inline-block;margin-left:7px;padding:3px 8px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-family:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.02em}
               @keyframes modal-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
               @keyframes modal-out{to{opacity:0;transform:translateY(7px) scale(.98)}}
               .row{display:flex;gap:10px;margin:12px 0;flex-wrap:wrap}
-              input,select,textarea{padding:10px;border:1px solid #cbd5e1;border-radius:12px;font-size:14px}
+              input,select,textarea{padding:10px;border:1px solid #cbd5e1;border-radius:12px;font-size:14px;font-weight:500}
               input[type=text]{flex:2;min-width:200px}
               select,input[type=date]{flex:1;min-width:130px}
               textarea{width:100%}
@@ -294,26 +307,27 @@ public class WebPortalServer {
               .attachment iframe{display:block;width:100%;height:350px;border:1px solid #e2e8f0;border-radius:12px}
               .attachment-link{display:inline-block;margin-top:10px;padding:8px 12px;border-radius:12px;background:#2563eb;color:#fff;text-decoration:none;font-size:13px;font-weight:600;transition:background-color .18s,box-shadow .18s,transform .18s}
               .attachment-link:hover{background:#1d4ed8}
-              .coordinator-banner{margin-bottom:16px;padding:12px 16px;border:1px solid #bfdbfe;border-radius:12px;background:#eff6ff;color:#1e40af;font-weight:700}
+              .coordinator-banner{margin-bottom:16px;padding:12px 16px;border:1px solid #bfdbfe;border-radius:12px;background:#eff6ff;color:#1e40af;font-family:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;font-size:12px;font-weight:600}
               .comments{margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0}
               .comments summary{font-weight:700;color:#334155;cursor:pointer}
               .comment{margin-top:10px;padding:10px 12px;border-radius:12px;background:#f8fafc}
               .comment-head{display:flex;align-items:center;gap:8px;color:#64748b;font-size:12px}
-              .comment-badge{padding:2px 7px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:11px;font-weight:700}
-              .comment p{margin-top:6px;white-space:pre-wrap}
+              .comment-badge{padding:2px 7px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-family:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.02em}
+              .comment p{margin-top:6px;font-size:14px;font-weight:400;line-height:1.6;white-space:pre-wrap}
               .comment-form{display:flex;gap:8px;margin-top:12px}
               .comment-form textarea{flex:1;min-width:0;min-height:44px}
               .comment-form button{margin:0;white-space:nowrap}
-              button{margin-top:10px;padding:10px 18px;background:#2563eb;color:#fff;border:none;border-radius:12px;font-weight:600;cursor:pointer;transition:background-color .18s,border-color .18s,color .18s,box-shadow .18s,transform .18s}
+              button{margin-top:10px;padding:10px 18px;background:#2563eb;color:#fff;border:none;border-radius:12px;font-family:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:background-color .18s,border-color .18s,color .18s,box-shadow .18s,transform .18s}
               button:hover{background:#1d4ed8}
               .del{background:#ef4444;padding:5px 10px;font-size:12px;margin:0 0 0 10px;border-radius:12px}
               .ntop{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
-              .tag{background:#dbeafe;color:#1d4ed8;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
-              .urg{background:#fee2e2;color:#b91c1c;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
-              .norm{background:#f1f5f9;color:#475569;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+              .tag{background:#dbeafe;color:#1d4ed8;padding:3px 10px;border-radius:999px;font-family:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.02em}
+              .urg{background:#fee2e2;color:#b91c1c;padding:3px 10px;border-radius:999px;font-family:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.02em}
+              .norm{background:#f1f5f9;color:#475569;padding:3px 10px;border-radius:999px;font-family:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;font-size:12px;font-weight:600;letter-spacing:.02em}
               .dt{color:#64748b;font-size:12px;margin-left:auto}
-              h3{font-size:19px;margin-bottom:6px}
-              p{color:#334155;line-height:1.55;font-size:14px;white-space:pre-wrap}
+              h3{font-size:19px;font-weight:700;margin-bottom:6px}
+              p{color:#334155;line-height:1.6;font-size:14px;font-weight:400;white-space:pre-wrap}
+              .post-modal h3{font-size:26px;font-weight:700}
               .by{margin-top:12px;font-size:12px;color:#64748b;font-weight:600}
               .err{background:#fee2e2;color:#b91c1c;padding:12px;border-radius:12px}
             </style></head><body>

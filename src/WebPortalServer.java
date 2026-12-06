@@ -84,22 +84,22 @@ public class WebPortalServer {
               *{box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;margin:0;padding:0}
               body{display:flex;min-height:100vh;background:#f1f5f9}
               .left{flex:1;background:linear-gradient(135deg,#0f172a,#1d4ed8);color:#fff;padding:60px;display:flex;flex-direction:column;justify-content:center}
-              .badge{background:#2563eb;padding:8px 14px;border-radius:6px;font-size:12px;font-weight:700;letter-spacing:1px;width:fit-content;margin-bottom:24px}
+              .badge{background:#2563eb;padding:8px 14px;border-radius:12px;font-size:12px;font-weight:700;letter-spacing:1px;width:fit-content;margin-bottom:24px}
               .left h1{font-size:42px;line-height:1.15;margin-bottom:18px}
               .left p{color:#cbd5e1;font-size:16px;max-width:440px;line-height:1.6}
               .right{flex:1;display:flex;align-items:center;justify-content:center;padding:32px;background:#fff}
-              .card{width:100%;max-width:450px;border:1px solid #e2e8f0;border-radius:14px;padding:36px;box-shadow:0 10px 25px rgba(0,0,0,.04)}
+              .card{width:100%;max-width:450px;border:1px solid #e2e8f0;border-radius:16px;padding:36px;box-shadow:0 10px 25px rgba(0,0,0,.04)}
               h2{font-size:26px;color:#0f172a;margin-bottom:6px}
               .sub{color:#64748b;font-size:14px;margin-bottom:22px}
-              .role-select{display:block;width:100%;margin-bottom:18px;padding:11px 40px 11px 42px;border:1px solid #cbd5e1;border-radius:9px;background-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364758b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;font-size:14px;color:#0f172a;appearance:none}
+              .role-select{display:block;width:100%;margin-bottom:18px;padding:11px 40px 11px 42px;border:1px solid #cbd5e1;border-radius:12px;background-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364758b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;font-size:14px;color:#0f172a;appearance:none}
               .role-select:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 3px #3b82f633}
               .role-wrap{position:relative}
               .role-wrap svg{position:absolute;left:13px;top:11px;color:#64748b}
               label.lbl{display:block;font-size:13px;font-weight:600;color:#334155;margin:14px 0 6px}
-              input[type=email],input[type=password]{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
-              button{width:100%;margin-top:22px;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer}
+              input[type=email],input[type=password]{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:12px;font-size:14px}
+              button{width:100%;margin-top:22px;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;transition:background-color .18s,border-color .18s,color .18s,box-shadow .18s,transform .18s}
               button:hover{background:#1d4ed8}
-              .err{background:#fee2e2;color:#b91c1c;padding:10px;border-radius:8px;font-size:13px;margin-bottom:14px}
+              .err{background:#fee2e2;color:#b91c1c;padding:10px;border-radius:12px;font-size:13px;margin-bottom:14px}
               .hint{margin-top:16px;padding-top:14px;border-top:1px solid #f1f5f9;font-size:12px;color:#64748b;line-height:1.7}
               @media(max-width:800px){body{flex-direction:column}.left{padding:36px 24px}.card{padding:28px 22px}}
             </style></head><body>
@@ -265,46 +265,48 @@ public class WebPortalServer {
               header{background:#0f172a;color:#fff;padding:16px 32px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
               header a{color:#93c5fd;text-decoration:none;font-size:14px;font-weight:600}
               .wrap{max-width:920px;margin:28px auto;padding:0 16px}
-              .postbox,.notice{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:22px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.03)}
-              .post-trigger{display:block;width:auto;margin:0 0 18px auto;padding:10px 16px}
-              .post-modal{width:min(720px,calc(100% - 28px));max-height:90vh;overflow:auto;border:0;border-radius:14px;padding:0;background:transparent}
+              .postbox,.notice{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.03)}
+              .post-trigger{display:block;width:auto;margin:0 0 18px auto;padding:10px 16px;border-radius:12px}
+              .post-modal{width:min(720px,calc(100% - 28px));max-height:90vh;overflow:hidden;border:0;border-radius:20px;padding:0;background:transparent}
               .post-modal[open]{animation:modal-in .18s ease-out}
               .post-modal.closing{animation:modal-out .14s ease-in forwards}
               .post-modal::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
-              .post-modal .postbox{position:relative;margin:0;padding:28px;box-shadow:0 24px 70px rgba(15,23,42,.24)}
-              .modal-close{position:absolute;right:13px;top:10px;width:34px;margin:0;padding:0;background:transparent;color:#64748b;font-size:26px}
+              .post-modal .postbox{position:relative;max-height:90vh;overflow-y:auto;margin:0;padding:28px;border-radius:20px;box-shadow:0 24px 70px rgba(15,23,42,.24)}
+              .modal-close{position:absolute;right:13px;top:10px;width:34px;margin:0;padding:0;border-radius:999px;background:transparent;color:#64748b;font-size:26px}
               .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
-              .modal-actions button{width:auto;margin:0}
+              .modal-actions button{width:auto;margin:0;border-radius:12px}
               .cancel-modal{background:#e2e8f0;color:#334155}
               .cancel-modal:hover{background:#cbd5e1}
               .subject-tag{display:inline-block;margin-left:7px;padding:3px 8px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-size:11px}
               @keyframes modal-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
               @keyframes modal-out{to{opacity:0;transform:translateY(7px) scale(.98)}}
               .row{display:flex;gap:10px;margin:12px 0;flex-wrap:wrap}
-              input,select,textarea{padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
+              input,select,textarea{padding:10px;border:1px solid #cbd5e1;border-radius:12px;font-size:14px}
               input[type=text]{flex:2;min-width:200px}
               select,input[type=date]{flex:1;min-width:130px}
               textarea{width:100%}
               .file-label{display:block;margin-top:12px;color:#334155;font-size:13px;font-weight:600}
               input[type=file]{display:block;width:100%;margin-top:7px}
+              input[type=file]::file-selector-button{margin-right:10px;padding:8px 11px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#334155;cursor:pointer;transition:background-color .18s,border-color .18s}
+              input[type=file]::file-selector-button:hover{border-color:#94a3b8;background:#eef2f7}
               .attachment{margin-top:14px}
               .attachment img{display:block;max-width:100%;max-height:360px;object-fit:contain;border-radius:8px}
-              .attachment iframe{display:block;width:100%;height:350px;border:1px solid #e2e8f0;border-radius:8px}
-              .attachment-link{display:inline-block;margin-top:10px;padding:8px 12px;border-radius:7px;background:#2563eb;color:#fff;text-decoration:none;font-size:13px;font-weight:600}
+              .attachment iframe{display:block;width:100%;height:350px;border:1px solid #e2e8f0;border-radius:12px}
+              .attachment-link{display:inline-block;margin-top:10px;padding:8px 12px;border-radius:12px;background:#2563eb;color:#fff;text-decoration:none;font-size:13px;font-weight:600;transition:background-color .18s,box-shadow .18s,transform .18s}
               .attachment-link:hover{background:#1d4ed8}
-              .coordinator-banner{margin-bottom:16px;padding:12px 16px;border:1px solid #bfdbfe;border-radius:9px;background:#eff6ff;color:#1e40af;font-weight:700}
+              .coordinator-banner{margin-bottom:16px;padding:12px 16px;border:1px solid #bfdbfe;border-radius:12px;background:#eff6ff;color:#1e40af;font-weight:700}
               .comments{margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0}
               .comments summary{font-weight:700;color:#334155;cursor:pointer}
-              .comment{margin-top:10px;padding:10px 12px;border-radius:8px;background:#f8fafc}
+              .comment{margin-top:10px;padding:10px 12px;border-radius:12px;background:#f8fafc}
               .comment-head{display:flex;align-items:center;gap:8px;color:#64748b;font-size:12px}
               .comment-badge{padding:2px 7px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:11px;font-weight:700}
               .comment p{margin-top:6px;white-space:pre-wrap}
               .comment-form{display:flex;gap:8px;margin-top:12px}
               .comment-form textarea{flex:1;min-width:0;min-height:44px}
               .comment-form button{margin:0;white-space:nowrap}
-              button{margin-top:10px;padding:10px 18px;background:#2563eb;color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer}
+              button{margin-top:10px;padding:10px 18px;background:#2563eb;color:#fff;border:none;border-radius:12px;font-weight:600;cursor:pointer;transition:background-color .18s,border-color .18s,color .18s,box-shadow .18s,transform .18s}
               button:hover{background:#1d4ed8}
-              .del{background:#ef4444;padding:5px 10px;font-size:12px;margin:0 0 0 10px}
+              .del{background:#ef4444;padding:5px 10px;font-size:12px;margin:0 0 0 10px;border-radius:12px}
               .ntop{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
               .tag{background:#dbeafe;color:#1d4ed8;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
               .urg{background:#fee2e2;color:#b91c1c;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
@@ -313,7 +315,7 @@ public class WebPortalServer {
               h3{font-size:19px;margin-bottom:6px}
               p{color:#334155;line-height:1.55;font-size:14px;white-space:pre-wrap}
               .by{margin-top:12px;font-size:12px;color:#64748b;font-weight:600}
-              .err{background:#fee2e2;color:#b91c1c;padding:12px;border-radius:8px}
+              .err{background:#fee2e2;color:#b91c1c;padding:12px;border-radius:12px}
             </style></head><body>
             <header><div><strong>GNIMS Digital Notice Board</strong> &nbsp;|&nbsp; """ + esc(session.fullName) + " (" + esc(session.role) + ")</div>"
             + "<form method='POST' action='/logout'><button type='submit'>Logout</button></form></header>"

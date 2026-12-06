@@ -15,7 +15,7 @@
         <span class="brand-mark">GNIMS</span>
         <span class="brand-name"><strong>Digital Notice Board</strong><small>Guru Nanak Institute of Management Studies</small></span>
       </a>
-      <span class="header-caption">STUDENT &amp; TEACHER PORTAL</span>
+      <span class="header-caption">STUDENT, TEACHER &amp; COORDINATOR PORTAL</span>
     </header>
 
     <main id="login-screen" class="login-layout" aria-labelledby="login-title">
@@ -28,12 +28,13 @@
 
         <div class="role-options" role="group" aria-label="Choose account type">
           <button class="role-option is-selected" type="button" data-role="STUDENT" aria-pressed="true">Student</button>
-          <button class="role-option" type="button" data-role="TEACHER" aria-pressed="false">Teacher</button>
+          <button class="role-option" type="button" data-role="PROFESSOR" aria-pressed="false">Teacher</button>
+          <button class="role-option" type="button" data-role="COORDINATOR" aria-pressed="false">Coordinator</button>
         </div>
 
         <form id="login-form">
           <label for="username">College email or username</label>
-          <input id="username" name="username" type="text" autocomplete="username" placeholder="name@gnims.edu.in" required>
+          <input id="username" name="username" type="email" autocomplete="username" placeholder="name@gnims.com" required>
 
           <label for="password">Password</label>
           <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
@@ -44,6 +45,12 @@
           <p class="login-error" id="login-error" role="alert" hidden>Please enter your email or username and password.</p>
           <button class="primary-button login-submit" id="login-submit" type="submit">Sign in as Student</button>
         </form>
+        <aside class="demo-hint" aria-label="Demo account credentials">
+          <strong>Demo accounts</strong>
+          <span>Student: adnan.nagarwala@gnims.com / student123</span>
+          <span>Teacher: mansi@gnims.com or lohita@gnims.com / teacher123</span>
+          <span>Coordinator: ifrah.kampoo@gnims.com / admin123</span>
+        </aside>
       </section>
     </main>
 
@@ -78,6 +85,7 @@
           <span><strong id="urgent-count">0</strong> important</span>
         </div>
       </section>
+      <div id="coordinator-banner" class="coordinator-banner" hidden>MCA Coordinator — Viewing All Faculty Notices</div>
 
       <div class="portal-grid">
         <section class="board-panel" aria-labelledby="board-title">

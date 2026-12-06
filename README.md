@@ -1,8 +1,10 @@
 # GNIMS Digital Notice Board
 
-A simple GNIMS campus notice board with a student/teacher sign-in screen, searchable notices, category filters, upcoming campus events, and teacher-only controls to publish or remove notices.
+A GNIMS campus notice board with student, teacher, and coordinator sign-in, searchable notices, category filters, questions/replies, and faculty notice management.
 
 Teachers can attach JPG, PNG, WEBP, or PDF files up to 4 MB to a notice. The Java/MySQL portal stores attachment Data URIs and filenames in the `notices` table; its startup schema setup adds the nullable columns to existing databases. The static browser demo stores its attachments in that browser's IndexedDB, separately from its local notice metadata.
+
+The database-backed Java portal seeds GNIMS accounts for `adnan.nagarwala@gnims.com` (student), `ifrah.kampoo@gnims.com` (MCA coordinator), `mansi@gnims.com`, and `lohita@gnims.com` (teachers). Its startup migration adds student roll numbers, faculty ownership, and cascading notice comments. Professor views/actions are limited to their own notices; students see active notices; coordinators can review/manage all notices. Seed passwords are demo credentials and must be replaced before production use.
 
 ## Run locally
 
@@ -15,7 +17,7 @@ python -m http.server 8000
 
 Then visit `http://localhost:8000/`.
 
-Sign-in is a front-end demonstration only: any non-empty username and password opens the selected role. It does not verify accounts, so do not enter a real password. **Forgot password?** displays contact guidance only; it does not send a reset email. Notices created or removed by a teacher are stored only in that browser and are not shared with other visitors.
+The static Vercel page is a browser-only demo: its listed demo accounts are validated in frontend code and its notices, comments, and attachments are stored only in that browser. It is not secure authentication and does not share content between visitors. **Forgot password?** displays contact guidance only; it does not send a reset email. For database-backed accounts, notice permissions, and shared comments, run the Java/MySQL server.
 
 ## Deploy to Vercel
 

@@ -3,6 +3,13 @@ const ATTACHMENT_DB = "gnims-campus-board-attachments-v1";
 const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
 const ALLOWED_ATTACHMENT_TYPES = ["image/png", "image/jpeg", "image/webp", "application/pdf"];
 
+const DEMO_ACCOUNTS = [
+  { email: "adnan.nagarwala@gnims.com", password: "student123", fullName: "Adnan Nagarwala", rollNo: "26MCA064", role: "STUDENT" },
+  { email: "ifrah.kampoo@gnims.com", password: "admin123", fullName: "Prof. Ifrah Kampoo (MCA Coordinator)", rollNo: "", role: "COORDINATOR" },
+  { email: "mansi@gnims.com", password: "teacher123", fullName: "Prof. Mansi", rollNo: "", role: "PROFESSOR" },
+  { email: "lohita@gnims.com", password: "teacher123", fullName: "Prof. Lohita", rollNo: "", role: "PROFESSOR" }
+];
+
 const initialNotices = [
   {
     id: "exam-timetable",
@@ -11,8 +18,11 @@ const initialNotices = [
     priority: "Urgent",
     description: "The end-semester timetable is available from your department office. Please check your subject, date and reporting time.",
     author: "Prof. Ifrah Kampoo",
+    authorEmail: "ifrah.kampoo@gnims.com",
     posted: "Today",
-    expiry: "20 Dec"
+    expiry: "20 Dec",
+    expiryDate: "2027-01-20",
+    comments: []
   },
   {
     id: "case-study",
@@ -21,8 +31,11 @@ const initialNotices = [
     priority: "Normal",
     description: "Final-year groups should submit their presentation decks to the course coordinator by Friday. Presentation slots will be shared in class.",
     author: "Prof. Mansi Mehta",
+    authorEmail: "mansi@gnims.com",
     posted: "Yesterday",
-    expiry: "15 Dec"
+    expiry: "15 Dec",
+    expiryDate: "2026-12-15",
+    comments: []
   },
   {
     id: "winter-social",
@@ -31,8 +44,11 @@ const initialNotices = [
     priority: "Normal",
     description: "Join friends for an evening of music, food and activities. Open to students and faculty.",
     author: "Student Council",
+    authorEmail: "",
     posted: "2 days ago",
-    expiry: "18 Dec"
+    expiry: "18 Dec",
+    expiryDate: "2026-12-18",
+    comments: []
   },
   {
     id: "placement-workshop",
@@ -41,8 +57,11 @@ const initialNotices = [
     priority: "Normal",
     description: "The placement cell is hosting a practical session on interview preparation. Contact your class coordinator for registration details.",
     author: "GNIMS Placement Cell",
+    authorEmail: "",
     posted: "3 days ago",
-    expiry: "19 Dec"
+    expiry: "19 Dec",
+    expiryDate: "2026-12-19",
+    comments: []
   }
 ];
 
@@ -60,6 +79,8 @@ const roleButtons = [...document.querySelectorAll(".role-option")];
 const filterButtons = [...document.querySelectorAll(".filter-button")];
 let currentRole = "STUDENT";
 let currentUser = "";
+let currentEmail = "";
+let currentRollNo = "";
 let selectedFilter = "All";
 let toastTimeout;
 let noticeRenderId = 0;
@@ -79,12 +100,28 @@ function readNotices() {
   try {
     const parsed = JSON.parse(saved);
     if (!Array.isArray(parsed)) throw new TypeError("Saved notices are not a list.");
-    return parsed;
+    return parsed.map(notice => ({
+      ...notice,
+      authorEmail: notice.authorEmail || (
+        notice.author && notice.author.toLowerCase().includes("ifrah") ? "ifrah.kampoo@gnims.com"
+          : notice.author && notice.author.toLowerCase().includes("mansi") ? "mansi@gnims.com"
+            : notice.author && notice.author.toLowerCase().includes("lohita") ? "lohita@gnims.com" : ""
+      ),
+      expiryDate: notice.expiryDate || legacyExpiryDate(notice.expiry),
+      comments: Array.isArray(notice.comments) ? notice.comments : []
+    }));
   } catch (error) {
     console.error("Could not read saved notices; displaying the sample notices instead.", error);
     showToast("Saved notice data could not be read. Showing sample notices.");
     return [...initialNotices];
   }
+}
+
+function legacyExpiryDate(expiry) {
+  const parsed = new Date(`${expiry || ""} ${new Date().getFullYear()}`);
+  if (Number.isNaN(parsed.getTime())) return "9999-12-31";
+  const localDate = new Date(parsed.getTime() - parsed.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  return localDate;
 }
 
 let notices = readNotices();
@@ -176,25 +213,29 @@ function renderAttachment(attachment) {
   return "";
 }
 
-function formatName(username) {
-  const localPart = username.trim().split("@")[0].replace(/[._-]+/g, " ");
-  return localPart.replace(/\b\w/g, character => character.toUpperCase()) || "GNIMS user";
-}
-
 async function renderNotices() {
   const renderId = ++noticeRenderId;
+  const openCommentThreads = new Set([...noticeList.querySelectorAll("details.comments-thread[open]")]
+    .map(thread => thread.dataset.noticeComments));
   const query = searchInput.value.trim().toLowerCase();
-  const shown = notices.filter(notice => {
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const visibleNotices = notices.filter(notice => {
+    if (currentRole === "STUDENT") return notice.expiryDate >= today;
+    if (currentRole === "PROFESSOR") return notice.authorEmail === currentEmail;
+    return currentRole === "COORDINATOR";
+  });
+  const shown = visibleNotices.filter(notice => {
     const matchesCategory = selectedFilter === "All"
       || (selectedFilter === "Urgent" ? notice.priority === "Urgent" : notice.category === selectedFilter);
-    const text = `${notice.title} ${notice.category} ${notice.description} ${notice.author}`.toLowerCase();
+    const text = `${notice.title} ${notice.category} ${notice.description} ${notice.author} ${(notice.comments || []).map(comment => comment.text).join(" ")}`.toLowerCase();
     return matchesCategory && (!query || text.includes(query));
   });
-  const isTeacher = currentRole === "TEACHER";
+  const canManage = currentRole === "PROFESSOR" || currentRole === "COORDINATOR";
   noticeList.hidden = shown.length === 0;
   emptyState.hidden = shown.length !== 0;
-  document.querySelector("#active-count").textContent = notices.length;
-  document.querySelector("#urgent-count").textContent = notices.filter(notice => notice.priority === "Urgent").length;
+  document.querySelector("#active-count").textContent = visibleNotices.length;
+  document.querySelector("#urgent-count").textContent = visibleNotices.filter(notice => notice.priority === "Urgent").length;
+  document.querySelector("#coordinator-banner").hidden = currentRole !== "COORDINATOR";
   filterButtons.forEach(button => {
     const selected = button.dataset.filter === selectedFilter;
     button.classList.toggle("is-selected", selected);
@@ -204,18 +245,37 @@ async function renderNotices() {
     const cards = await Promise.all(shown.map(async notice => {
       const attachment = notice.attachmentId ? await getAttachment(notice.attachmentId) : null;
       const priority = notice.priority === "Urgent" ? '<span class="priority-tag">IMPORTANT</span>' : "";
-      const removeButton = isTeacher
+      const removeButton = canManage
         ? `<button class="delete-notice" type="button" data-delete="${escapeHtml(notice.id)}">Remove</button>`
         : "";
+      const comments = (notice.comments || []).map(comment => `
+        <article class="notice-comment">
+          <div class="comment-meta"><strong>${escapeHtml(comment.name)}</strong><span class="comment-role">${escapeHtml(comment.label)}</span><time>${escapeHtml(comment.createdAt)}</time></div>
+          <p>${escapeHtml(comment.text)}</p>
+        </article>`).join("");
       return `<article class="notice-card${notice.priority === "Urgent" ? " is-urgent" : ""}">
         <div class="notice-meta"><span class="category-tag">${escapeHtml(notice.category)}</span>${priority}<span class="posted-time">${escapeHtml(notice.posted)}</span></div>
         <h3>${escapeHtml(notice.title)}</h3>
         <p class="notice-description">${escapeHtml(notice.description)}</p>
         ${renderAttachment(attachment)}
+        <details class="comments-thread" data-notice-comments="${escapeHtml(notice.id)}">
+          <summary>Questions &amp; Comments (${(notice.comments || []).length})</summary>
+          <div class="comment-list">${comments || '<p class="no-comments">No questions or replies yet.</p>'}</div>
+          <form class="comment-form" data-comment="${escapeHtml(notice.id)}">
+            <label class="sr-only" for="comment-${escapeHtml(notice.id)}">${currentRole === "STUDENT" ? "Ask a question" : "Reply to this notice"}</label>
+            <textarea id="comment-${escapeHtml(notice.id)}" name="comment" rows="2" maxlength="2000" placeholder="${currentRole === "STUDENT" ? "Ask a question about this notice..." : "Reply to this notice..."}" required></textarea>
+            <button class="secondary-button" type="submit">Ask / Reply</button>
+          </form>
+        </details>
         <div class="notice-footer"><span>Posted by</span><span class="notice-author">${escapeHtml(notice.author)}</span><span class="notice-expiry">Expires ${escapeHtml(notice.expiry)}</span>${removeButton}</div>
       </article>`;
     }));
-    if (renderId === noticeRenderId) noticeList.innerHTML = cards.join("");
+    if (renderId === noticeRenderId) {
+      noticeList.innerHTML = cards.join("");
+      noticeList.querySelectorAll("details.comments-thread").forEach(thread => {
+        if (openCommentThreads.has(thread.dataset.noticeComments)) thread.open = true;
+      });
+    }
   } catch (error) {
     console.error("Could not load saved notice attachments.", error);
     showToast("Could not load saved attachments in this browser.");
@@ -230,41 +290,50 @@ roleButtons.forEach(button => {
       option.classList.toggle("is-selected", selected);
       option.setAttribute("aria-pressed", String(selected));
     });
-    document.querySelector("#login-submit").textContent = `Sign in as ${currentRole === "TEACHER" ? "Teacher" : "Student"}`;
+    const roleLabel = currentRole === "PROFESSOR" ? "Teacher" : currentRole === "COORDINATOR" ? "Coordinator" : "Student";
+    document.querySelector("#login-submit").textContent = `Sign in as ${roleLabel}`;
   });
 });
 
-loginForm.addEventListener("submit", event => {
+loginForm.addEventListener("submit", async event => {
   event.preventDefault();
-  const username = document.querySelector("#username").value.trim();
+  const username = document.querySelector("#username").value.trim().toLowerCase();
   const password = document.querySelector("#password").value;
-  if (!username || !password) {
+  const account = DEMO_ACCOUNTS.find(user => user.email === username && user.password === password && user.role === currentRole);
+  if (!account) {
+    loginError.textContent = "The email, password, or selected account type is incorrect.";
     loginError.hidden = false;
     return;
   }
 
-  currentUser = formatName(username);
+  currentUser = account.fullName;
+  currentEmail = account.email;
+  currentRollNo = account.rollNo;
   loginError.hidden = true;
   loginScreen.hidden = true;
   portalScreen.hidden = false;
   document.body.classList.remove("login-page");
   document.querySelector("#account-name").textContent = currentUser;
-  document.querySelector("#account-role").textContent = currentRole === "TEACHER" ? "TEACHER" : "STUDENT";
+  document.querySelector("#account-role").textContent = currentRole;
   document.querySelector("#welcome-title").textContent = `Welcome, ${currentUser}`;
-  document.querySelector("#open-post-form").hidden = currentRole !== "TEACHER";
+  document.querySelector("#open-post-form").hidden = currentRole !== "PROFESSOR";
   postForm.hidden = true;
   selectedFilter = "All";
   searchInput.value = "";
-  renderNotices();
+  await renderNotices();
   window.scrollTo(0, 0);
 });
 
 document.querySelector("#logout-button").addEventListener("click", () => {
   loginForm.reset();
+  loginError.hidden = true;
   portalScreen.hidden = true;
   loginScreen.hidden = false;
   document.body.classList.add("login-page");
   currentRole = "STUDENT";
+  currentEmail = "";
+  currentUser = "";
+  currentRollNo = "";
   roleButtons.forEach(button => {
     const selected = button.dataset.role === "STUDENT";
     button.classList.toggle("is-selected", selected);
@@ -302,6 +371,7 @@ attachmentInput.addEventListener("change", () => {
 
 postForm.addEventListener("submit", async event => {
   event.preventDefault();
+  if (currentRole !== "PROFESSOR") return;
   const data = new FormData(postForm);
   const file = attachmentInput.files[0];
   if (file && file.size > MAX_ATTACHMENT_BYTES) {
@@ -331,8 +401,11 @@ postForm.addEventListener("submit", async event => {
     priority: data.get("priority"),
     description: data.get("description").trim(),
     author: currentUser,
+    authorEmail: currentEmail,
     posted: "Just now",
     expiry: new Date(`${data.get("expiry")}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" }),
+    expiryDate: data.get("expiry"),
+    comments: [],
     ...(file ? { attachmentId: id } : {})
   });
   saveNotices();
@@ -346,8 +419,9 @@ postForm.addEventListener("submit", async event => {
 
 noticeList.addEventListener("click", async event => {
   const button = event.target.closest("[data-delete]");
-  if (!button || currentRole !== "TEACHER") return;
+  if (!button || (currentRole !== "PROFESSOR" && currentRole !== "COORDINATOR")) return;
   const notice = notices.find(item => item.id === button.dataset.delete);
+  if (!notice || (currentRole === "PROFESSOR" && notice.authorEmail !== currentEmail)) return;
   if (notice && notice.attachmentId) {
     try {
       await removeAttachment(notice.attachmentId);
@@ -363,6 +437,24 @@ noticeList.addEventListener("click", async event => {
   showToast("Notice removed.");
 });
 
+noticeList.addEventListener("submit", async event => {
+  const form = event.target.closest("[data-comment]");
+  if (!form) return;
+  event.preventDefault();
+  const notice = notices.find(item => item.id === form.dataset.comment);
+  const text = new FormData(form).get("comment").trim();
+  if (!notice || !text || text.length > 2000) return;
+  notice.comments = Array.isArray(notice.comments) ? notice.comments : [];
+  notice.comments.push({
+    name: currentUser,
+    label: currentRole === "STUDENT" ? (currentRollNo || "Student") : "Faculty",
+    text,
+    createdAt: new Date().toLocaleString()
+  });
+  saveNotices();
+  await renderNotices();
+  showToast(currentRole === "STUDENT" ? "Question posted." : "Reply posted.");
+});
 function setDefaultExpiry() {
   const expiry = new Date();
   expiry.setDate(expiry.getDate() + 15);

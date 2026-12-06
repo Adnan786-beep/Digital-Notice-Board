@@ -15,7 +15,7 @@ npm install
 npx vercel dev
 ```
 
-Do not commit local environment files or database credentials.
+Put `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`, and a random `SESSION_SECRET` (at least 32 characters) in `.env.local`; set `DB_PORT` or `DB_SSL_CA` if your MySQL host requires them. The local sign-in page must be served by `vercel dev` so `/api/login` and `/api/session` are available. Opening `public/index.html` or serving it with a static-only server will produce an authentication-service error because it cannot run those API routes. Never commit `.env.local` or database credentials.
 
 The browser UI uses the Vercel API for sign-in, session restoration, sign-out, and password changes. Notice data, comments, and attachments in the static browser UI remain local to each browser; use the Java/MySQL server for shared notice publishing, role-based notice permissions, attachments, and comments. **Forgot password?** displays contact guidance only; it does not send a reset email.
 

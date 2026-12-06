@@ -2,6 +2,8 @@
 
 A simple GNIMS campus notice board with a student/teacher sign-in screen, searchable notices, category filters, upcoming campus events, and teacher-only controls to publish or remove notices.
 
+Teachers can attach JPG, PNG, WEBP, or PDF files up to 4 MB to a notice. The Java/MySQL portal stores attachment Data URIs and filenames in the `notices` table; its startup schema setup adds the nullable columns to existing databases. The static browser demo stores its attachments in that browser's IndexedDB, separately from its local notice metadata.
+
 ## Run locally
 
 Open `public/index.html` in a browser, or serve the project root with any static-file server:
@@ -17,7 +19,7 @@ Sign-in is a front-end demonstration only: any non-empty username and password o
 
 ## Deploy to Vercel
 
-This project includes a static Vercel configuration. The Java Swing application and its Java HTTP server are not run by this static deployment.
+This project includes a static Vercel configuration. The Java Swing application and its Java HTTP server are not run by this static deployment, so the static demo does not connect to MySQL or share notices between visitors.
 
 1. Push the project to a GitHub repository.
 2. In [Vercel](https://vercel.com/new), choose **Add New → Project** and import that repository.

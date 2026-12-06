@@ -1,4 +1,7 @@
 const STORAGE_KEY = "gnims-campus-board-notices-v1";
+const ATTACHMENT_DB = "gnims-campus-board-attachments-v1";
+const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
+const ALLOWED_ATTACHMENT_TYPES = ["image/png", "image/jpeg", "image/webp", "application/pdf"];
 
 const initialNotices = [
   {
@@ -59,6 +62,7 @@ let currentRole = "STUDENT";
 let currentUser = "";
 let selectedFilter = "All";
 let toastTimeout;
+let noticeRenderId = 0;
 
 document.querySelector("#forgot-password").addEventListener("click", () => passwordDialog.showModal());
 
@@ -106,12 +110,79 @@ function escapeHtml(value) {
   })[character]);
 }
 
+function openAttachmentDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(ATTACHMENT_DB, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains("attachments")) {
+        request.result.createObjectStore("attachments", { keyPath: "id" });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function saveAttachment(id, file) {
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+  const database = await openAttachmentDatabase();
+  await new Promise((resolve, reject) => {
+    const transaction = database.transaction("attachments", "readwrite");
+    transaction.objectStore("attachments").put({ id, name: file.name, type: file.type, dataUrl });
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+async function getAttachment(id) {
+  const database = await openAttachmentDatabase();
+  return new Promise((resolve, reject) => {
+    const request = database.transaction("attachments", "readonly").objectStore("attachments").get(id);
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function removeAttachment(id) {
+  const database = await openAttachmentDatabase();
+  await new Promise((resolve, reject) => {
+    const transaction = database.transaction("attachments", "readwrite");
+    transaction.objectStore("attachments").delete(id);
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+function renderAttachment(attachment) {
+  if (!attachment || !ALLOWED_ATTACHMENT_TYPES.includes(attachment.type)) return "";
+  const url = escapeHtml(attachment.dataUrl);
+  const filename = escapeHtml(attachment.name);
+  if (attachment.type.startsWith("image/")) {
+    return `<div class="notice-attachment"><img src="${url}" alt="Attachment: ${filename}">
+      <a class="attachment-link" href="${url}" target="_blank" rel="noopener">View Full Image</a>
+      <a class="attachment-link" href="${url}" download="${filename}">Download</a></div>`;
+  }
+  if (attachment.type === "application/pdf") {
+    return `<div class="notice-attachment"><iframe src="${url}" title="PDF attachment: ${filename}"></iframe>
+      <a class="attachment-link" href="${url}" download="${filename}">Open / Download PDF (${filename})</a></div>`;
+  }
+  return "";
+}
+
 function formatName(username) {
   const localPart = username.trim().split("@")[0].replace(/[._-]+/g, " ");
   return localPart.replace(/\b\w/g, character => character.toUpperCase()) || "GNIMS user";
 }
 
-function renderNotices() {
+async function renderNotices() {
+  const renderId = ++noticeRenderId;
   const query = searchInput.value.trim().toLowerCase();
   const shown = notices.filter(notice => {
     const matchesCategory = selectedFilter === "All"
@@ -120,18 +191,6 @@ function renderNotices() {
     return matchesCategory && (!query || text.includes(query));
   });
   const isTeacher = currentRole === "TEACHER";
-  noticeList.innerHTML = shown.map(notice => {
-    const priority = notice.priority === "Urgent" ? '<span class="priority-tag">IMPORTANT</span>' : "";
-    const removeButton = isTeacher
-      ? `<button class="delete-notice" type="button" data-delete="${escapeHtml(notice.id)}">Remove</button>`
-      : "";
-    return `<article class="notice-card${notice.priority === "Urgent" ? " is-urgent" : ""}">
-      <div class="notice-meta"><span class="category-tag">${escapeHtml(notice.category)}</span>${priority}<span class="posted-time">${escapeHtml(notice.posted)}</span></div>
-      <h3>${escapeHtml(notice.title)}</h3>
-      <p class="notice-description">${escapeHtml(notice.description)}</p>
-      <div class="notice-footer"><span>Posted by</span><span class="notice-author">${escapeHtml(notice.author)}</span><span class="notice-expiry">Expires ${escapeHtml(notice.expiry)}</span>${removeButton}</div>
-    </article>`;
-  }).join("");
   noticeList.hidden = shown.length === 0;
   emptyState.hidden = shown.length !== 0;
   document.querySelector("#active-count").textContent = notices.length;
@@ -141,6 +200,26 @@ function renderNotices() {
     button.classList.toggle("is-selected", selected);
     button.setAttribute("aria-pressed", String(selected));
   });
+  try {
+    const cards = await Promise.all(shown.map(async notice => {
+      const attachment = notice.attachmentId ? await getAttachment(notice.attachmentId) : null;
+      const priority = notice.priority === "Urgent" ? '<span class="priority-tag">IMPORTANT</span>' : "";
+      const removeButton = isTeacher
+        ? `<button class="delete-notice" type="button" data-delete="${escapeHtml(notice.id)}">Remove</button>`
+        : "";
+      return `<article class="notice-card${notice.priority === "Urgent" ? " is-urgent" : ""}">
+        <div class="notice-meta"><span class="category-tag">${escapeHtml(notice.category)}</span>${priority}<span class="posted-time">${escapeHtml(notice.posted)}</span></div>
+        <h3>${escapeHtml(notice.title)}</h3>
+        <p class="notice-description">${escapeHtml(notice.description)}</p>
+        ${renderAttachment(attachment)}
+        <div class="notice-footer"><span>Posted by</span><span class="notice-author">${escapeHtml(notice.author)}</span><span class="notice-expiry">Expires ${escapeHtml(notice.expiry)}</span>${removeButton}</div>
+      </article>`;
+    }));
+    if (renderId === noticeRenderId) noticeList.innerHTML = cards.join("");
+  } catch (error) {
+    console.error("Could not load saved notice attachments.", error);
+    showToast("Could not load saved attachments in this browser.");
+  }
 }
 
 roleButtons.forEach(button => {
@@ -212,18 +291,49 @@ document.querySelector("#cancel-post").addEventListener("click", () => {
   postForm.hidden = true;
 });
 
-postForm.addEventListener("submit", event => {
+const attachmentInput = document.querySelector("#notice-attachment");
+attachmentInput.addEventListener("change", () => {
+  const file = attachmentInput.files[0];
+  if (file && file.size > MAX_ATTACHMENT_BYTES) {
+    window.alert("Attachments must be 4 MB or smaller. Please choose another file.");
+    attachmentInput.value = "";
+  }
+});
+
+postForm.addEventListener("submit", async event => {
   event.preventDefault();
   const data = new FormData(postForm);
+  const file = attachmentInput.files[0];
+  if (file && file.size > MAX_ATTACHMENT_BYTES) {
+    window.alert("Attachments must be 4 MB or smaller. Please choose another file.");
+    attachmentInput.value = "";
+    return;
+  }
+  if (file && !ALLOWED_ATTACHMENT_TYPES.includes(file.type)) {
+    window.alert("Choose a JPG, PNG, WEBP, or PDF file.");
+    attachmentInput.value = "";
+    return;
+  }
+  const id = `local-${Date.now()}`;
+  if (file) {
+    try {
+      await saveAttachment(id, file);
+    } catch (error) {
+      console.error("Could not save the selected notice attachment.", error);
+      showToast("Could not save the attachment in this browser. Please try again.");
+      return;
+    }
+  }
   notices.unshift({
-    id: `local-${Date.now()}`,
+    id,
     title: data.get("title").trim(),
     category: data.get("category"),
     priority: data.get("priority"),
     description: data.get("description").trim(),
     author: currentUser,
     posted: "Just now",
-    expiry: new Date(`${data.get("expiry")}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+    expiry: new Date(`${data.get("expiry")}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" }),
+    ...(file ? { attachmentId: id } : {})
   });
   saveNotices();
   selectedFilter = "All";
@@ -234,9 +344,19 @@ postForm.addEventListener("submit", event => {
   showToast("Notice published.");
 });
 
-noticeList.addEventListener("click", event => {
+noticeList.addEventListener("click", async event => {
   const button = event.target.closest("[data-delete]");
   if (!button || currentRole !== "TEACHER") return;
+  const notice = notices.find(item => item.id === button.dataset.delete);
+  if (notice && notice.attachmentId) {
+    try {
+      await removeAttachment(notice.attachmentId);
+    } catch (error) {
+      console.error("Could not remove the notice attachment from this browser.", error);
+      showToast("Could not remove the saved attachment. Please try again.");
+      return;
+    }
+  }
   notices = notices.filter(notice => notice.id !== button.dataset.delete);
   saveNotices();
   renderNotices();

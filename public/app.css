@@ -61,8 +61,8 @@ button:focus-visible { outline: 2px solid #7698b1; outline-offset: 2px; }
 
 .portal-screen { width: 100%; max-width: 1440px; margin: 25px auto 38px; padding: 0 clamp(24px, 4vw, 64px); }
 .portal-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 19px 0; border-bottom: 1px solid #dfe4e9; }
-.portal-header .section-label { margin: 0 0 6px; font-size: 10px; }
-.portal-header h1 { margin: 0; color: #173553; font-size: 18px; font-weight: 700; }
+.portal-header .section-label { margin: 0 0 6px; font-size: 11px; }
+.portal-header h1 { margin: 0; color: #173553; font-size: 22px; font-weight: 700; }
 .account-area { display: flex; align-items: center; gap: 10px; }
 .account-name { color: #465769; font-size: 13px; }
 .role-label { padding: 6px 9px; border-radius: 999px; background: #e7eef3; color: #37546d; font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .02em; }

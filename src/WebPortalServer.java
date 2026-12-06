@@ -276,7 +276,7 @@ public class WebPortalServer {
               body{background:#f1f5f9;color:#0f172a}
               header{background:#0f172a;color:#fff;padding:16px 32px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
               header a{color:#93c5fd;text-decoration:none;font-size:14px;font-weight:600}
-              header strong{font-family:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;font-size:18px;font-weight:700;letter-spacing:-.02em}
+              header strong{font-family:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;font-size:22px;font-weight:700;letter-spacing:-.02em}
               .wrap{max-width:920px;margin:28px auto;padding:0 16px}
               .postbox,.notice{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.03)}
               .post-trigger{display:block;width:auto;margin:0 0 18px auto;padding:10px 16px;border-radius:12px}

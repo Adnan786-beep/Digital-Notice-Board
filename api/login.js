@@ -1,4 +1,4 @@
-const { getPool } = require("./_lib/database");
+const { ensureAuthSchema, getPool } = require("./_lib/database");
 const { readJson, sendJson } = require("./_lib/http");
 const { createSessionCookie } = require("./_lib/session");
 
@@ -12,39 +12,49 @@ const GNIMS_EMAIL = /^[^@\s]+@gnims\.com$/i;
 module.exports = async function login(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
-    return sendJson(res, 405, { message: "Method not allowed." });
+    return sendJson(res, 405, { success: false, code: "METHOD_NOT_ALLOWED", message: "Method not allowed." });
   }
 
   let input;
   try {
     input = readJson(req);
   } catch {
-    return sendJson(res, 400, { message: EMPTY_FIELDS });
+    return sendJson(res, 400, { success: false, code: "INVALID_JSON", message: EMPTY_FIELDS });
   }
 
+  if (!input || typeof input !== "object" || Array.isArray(input)) input = {};
   const username = typeof input.username === "string" ? input.username.trim().toLowerCase() : "";
   const password = typeof input.password === "string" ? input.password : "";
   const role = typeof input.role === "string" ? input.role.trim().toUpperCase() : "";
 
-  if (!username || !password) return sendJson(res, 400, { message: EMPTY_FIELDS });
-  if (!GNIMS_EMAIL.test(username)) return sendJson(res, 400, { message: INVALID_EMAIL });
+  if (!username || !password) {
+    return sendJson(res, 400, { success: false, code: "EMPTY_FIELDS", message: EMPTY_FIELDS });
+  }
+  if (!GNIMS_EMAIL.test(username)) {
+    return sendJson(res, 400, { success: false, code: "INVALID_EMAIL", message: INVALID_EMAIL });
+  }
   if (!["STUDENT", "PROFESSOR", "COORDINATOR"].includes(role)) {
-    return sendJson(res, 400, { message: ROLE_MISMATCH });
+    return sendJson(res, 400, { success: false, code: "ROLE_MISMATCH", message: ROLE_MISMATCH });
   }
 
   try {
-    const [rows] = await getPool().execute(
+    const pool = getPool();
+    await ensureAuthSchema(pool);
+    const [rows] = await pool.execute(
       "SELECT id, username, password, full_name, role, roll_no, subject FROM users WHERE LOWER(username) = ? LIMIT 1",
       [username]
     );
     const user = rows[0];
     if (!user || user.password !== password) {
-      return sendJson(res, 401, { message: INVALID_CREDENTIALS });
+      return sendJson(res, 401, { success: false, code: "INVALID_CREDENTIALS", message: INVALID_CREDENTIALS });
     }
-    if (user.role !== role) return sendJson(res, 403, { message: ROLE_MISMATCH });
+    if (user.role !== role) {
+      return sendJson(res, 403, { success: false, code: "ROLE_MISMATCH", message: ROLE_MISMATCH });
+    }
 
     res.setHeader("Set-Cookie", createSessionCookie(user));
     return sendJson(res, 200, {
+      success: true,
       user: {
         username: user.username,
         fullName: user.full_name,
@@ -54,7 +64,11 @@ module.exports = async function login(req, res) {
       }
     });
   } catch (error) {
-    console.error("Authentication request failed.", error);
-    return sendJson(res, 503, { message: SERVICE_UNAVAILABLE });
+    console.error("Login API Error:", error);
+    return sendJson(res, 503, {
+      success: false,
+      code: "DB_ERROR",
+      message: SERVICE_UNAVAILABLE
+    });
   }
 };

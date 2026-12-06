@@ -27,11 +27,11 @@ This project serves the static frontend from `public` and deploys the Node.js se
 2. In [Vercel](https://vercel.com/new), choose **Add New → Project** and import that repository.
 3. Keep the framework preset as **Other**. The project serves the `public` directory and includes `/api` functions.
 4. Configure these environment variables in the Vercel project before deploying:
-   - `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASS` for the MySQL account database.
+   - `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASS` (or `DB_PASSWORD`) for the MySQL account database.
    - `DB_PORT` (optional; defaults to `3306`).
-   - `DB_SSL_CA` (optional CA certificate). TLS certificate verification is enabled by default; set `DB_SSL=false` only when your database explicitly requires an unencrypted connection.
+   - `DB_SSL_CA` (optional CA certificate). SSL is enabled by default with certificate verification disabled for Aiven compatibility; provide the CA to enable certificate verification. Set `DB_SSL=false` only when your database explicitly requires an unencrypted connection.
    - `SESSION_SECRET`, a random secret of at least 32 characters used to sign the eight-hour authentication cookie.
-5. Ensure the MySQL `users` table and GNIMS accounts are initialized before using the Vercel login. The Java server initializes the schema and seeds the accounts when it first connects.
+5. On the first Vercel login, the API creates or migrates the `users` table and inserts the five GNIMS accounts if missing. It refreshes account profile/role details while preserving existing passwords. The Java server also initializes and seeds the shared database when it first connects.
 6. Choose **Deploy**. Vercel will provide a public URL. Future pushes to the connected branch trigger a redeploy.
 
 If you use a manual file upload instead of importing the repository, deploy the full repository. Uploading only the files from `public` omits the API functions and required server-side dependencies.

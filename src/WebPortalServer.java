@@ -3,6 +3,7 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.*;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.sql.*;
@@ -18,6 +19,16 @@ public class WebPortalServer {
     private static final int MAX_REQUEST_BYTES = MAX_ATTACHMENT_BYTES + 64 * 1024;
     private static final String SESSION_COOKIE = "GNIMS_SESSION";
     private static final long SESSION_TTL_MILLIS = 8 * 60 * 60 * 1000L;
+    private static final String EMPTY_LOGIN_ERROR =
+        "Please enter both your GNIMS email address and password to continue.";
+    private static final String INVALID_EMAIL_ERROR =
+        "Please sign in using your official @gnims.com email address.";
+    private static final String INVALID_CREDENTIALS_ERROR =
+        "Authentication failed. The email address or password you entered is incorrect. Please verify your credentials and try again.";
+    private static final String ROLE_MISMATCH_ERROR =
+        "Access denied for the selected portal role. Please select your assigned role from the dropdown and sign in again.";
+    private static final String AUTH_SERVICE_ERROR =
+        "Unable to connect to the authentication service right now. Please try again in a moment.";
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final Map<String, UserSession> SESSIONS = new ConcurrentHashMap<>();
 
@@ -30,6 +41,7 @@ public class WebPortalServer {
         server.createContext("/add", WebPortalServer::handleAddNotice);
         server.createContext("/delete", WebPortalServer::handleDeleteNotice);
         server.createContext("/comment", WebPortalServer::handleComment);
+        server.createContext("/change-password", WebPortalServer::handleChangePassword);
         server.createContext("/logout", WebPortalServer::handleLogout);
         server.setExecutor(null);
         server.start();
@@ -49,33 +61,49 @@ public class WebPortalServer {
             redirect(ex, "/dashboard");
             return;
         }
-        String error = "";
+        String errorMessage = "";
+        String selectedRole = "STUDENT";
         if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
             Map<String, String> form = parseForm(ex);
             String email = form.getOrDefault("email", "").trim().toLowerCase(Locale.ROOT);
             String password = form.getOrDefault("password", "");
-            String selectedRole = form.getOrDefault("role", "STUDENT").trim().toUpperCase();
+            selectedRole = form.getOrDefault("role", "STUDENT").trim().toUpperCase(Locale.ROOT);
 
-            try (Connection conn = getConn();
-                 PreparedStatement ps = conn.prepareStatement(
-                         "SELECT username, full_name, role, roll_no, subject FROM users WHERE LOWER(username)=LOWER(?) AND password=? AND role=?")) {
-                ps.setString(1, email);
-                ps.setString(2, password);
-                ps.setString(3, selectedRole);
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        UserSession session = new UserSession(rs.getString("username"), rs.getString("full_name"),
-                            rs.getString("role"), rs.getString("roll_no"), rs.getString("subject"));
-                        setSessionCookie(ex, createSession(session));
-                        redirect(ex, "/dashboard");
-                        return;
+            if (email.isEmpty() || password.isEmpty()) {
+                errorMessage = EMPTY_LOGIN_ERROR;
+            } else if (!isGnimsEmail(email)) {
+                errorMessage = INVALID_EMAIL_ERROR;
+            } else {
+                try (Connection conn = getConn();
+                     PreparedStatement ps = conn.prepareStatement(
+                             "SELECT username, password, full_name, role, roll_no, subject "
+                             + "FROM users WHERE LOWER(username)=? LIMIT 1")) {
+                    ps.setString(1, email);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next() || !password.equals(rs.getString("password"))) {
+                            errorMessage = INVALID_CREDENTIALS_ERROR;
+                        } else if (!selectedRole.equalsIgnoreCase(rs.getString("role"))) {
+                            errorMessage = ROLE_MISMATCH_ERROR;
+                        } else {
+                            UserSession session = new UserSession(rs.getString("username"), rs.getString("full_name"),
+                                rs.getString("role"), rs.getString("roll_no"), rs.getString("subject"));
+                            setSessionCookie(ex, createSession(session));
+                            redirect(ex, "/dashboard");
+                            return;
+                        }
                     }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    errorMessage = AUTH_SERVICE_ERROR;
                 }
-                error = "<div class='err'>Invalid credentials or wrong role selected.</div>";
-            } catch (Exception e) {
-                error = "<div class='err'>Database error: " + esc(e.getMessage()) + "</div>";
             }
         }
+        String error = errorMessage.isEmpty() ? "" :
+            "<div class='err' role='alert'><span aria-hidden='true'>⚠</span> " + esc(errorMessage) + "</div>";
+        String roleOptions = "<option value='STUDENT'" + ("STUDENT".equals(selectedRole) ? " selected" : "")
+            + ">Student (MCA)</option><option value='PROFESSOR'" + ("PROFESSOR".equals(selectedRole) ? " selected" : "")
+            + ">Teacher / Professor</option><option value='COORDINATOR'" + ("COORDINATOR".equals(selectedRole) ? " selected" : "")
+            + ">MCA Coordinator</option>";
 
         String html = """
             <!DOCTYPE html><html><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
@@ -105,7 +133,7 @@ public class WebPortalServer {
               input[type=email],input[type=password]{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:12px;font-size:14px;font-weight:500}
               button{width:100%;margin-top:22px;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;transition:background-color .18s,border-color .18s,color .18s,box-shadow .18s,transform .18s}
               button:hover{background:#1d4ed8}
-              .err{background:#fee2e2;color:#b91c1c;padding:10px;border-radius:12px;font-size:13px;margin-bottom:14px}
+              .err{display:flex;gap:9px;align-items:flex-start;background:#fff1f2;color:#9f1239;padding:12px;border:1px solid #fecdd3;border-left:4px solid #e11d48;border-radius:12px;font-size:13px;line-height:1.5;margin-bottom:14px}
               .hint{margin-top:16px;padding-top:14px;border-top:1px solid #f1f5f9;font-size:12px;color:#64748b;line-height:1.7}
               @media(max-width:800px){body{flex-direction:column}.left{padding:36px 24px}.card{padding:28px 22px}}
             </style></head><body>
@@ -114,28 +142,25 @@ public class WebPortalServer {
               <h1>Digital Notice Board System</h1>
               <p>Centralized campus announcements, real-time urgent alerts, and automated notice lifecycle management for students &amp; faculty.</p>
             </div>
-            <div class='right'><form class='card' method='POST' action='/'>
+            <div class='right'><form class='card' method='POST' action='/' novalidate>
               <h2>Welcome Back</h2><p class='sub'>Sign in using your college-issued credentials</p>
               """ + error + """
               <label class='lbl' for='role'>Select Portal Role</label>
               <div class='role-wrap'><svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' aria-hidden='true'><circle cx='12' cy='8' r='4'></circle><path d='M5 21v-2a7 7 0 0 1 14 0v2'></path></svg>
-                <select class='role-select' id='role' name='role'>
-                  <option value='STUDENT'>Student (MCA)</option>
-                  <option value='PROFESSOR'>Teacher / Professor</option>
-                  <option value='COORDINATOR'>MCA Coordinator</option>
+                <select class='role-select' id='role' name='role'>""" + roleOptions + """
                 </select>
               </div>
               <label class='lbl'>College Email</label>
-              <input type='email' name='email' placeholder='name@gnims.com' required>
+              <input type='email' name='email' placeholder='name@gnims.com'>
               <label class='lbl'>Password</label>
-              <input type='password' name='password' placeholder='Enter your password' required>
+              <input type='password' name='password' placeholder='Enter your password'>
               <button type='submit'>Sign In to Portal</button>
               <div class='hint'><strong>Demo accounts</strong><br>
                 Student: adnan.nagarwala@gnims.com / student123<br>
                 Teachers: ifrah.teacher@gnims.com (Advanced Java), mansi@gnims.com (SPM), or lohita@gnims.com (Digital Marketing) / teacher123<br>
                 Coordinator: ifrah.kampoo@gnims.com / admin123
               </div>
-            </form></div></body></html>
+            </form></div><script>document.querySelectorAll('input,select').forEach(field=>{field.addEventListener('input',clearLoginError);field.addEventListener('change',clearLoginError);});function clearLoginError(){const error=document.querySelector('.err');if(error)error.remove();}</script></body></html>
             """;
         sendHtml(ex, html);
     }
@@ -191,6 +216,13 @@ public class WebPortalServer {
         }
         boolean isProfessor = "PROFESSOR".equals(session.role);
         boolean isCoordinator = "COORDINATOR".equals(session.role);
+        Map<String, String> queryParameters = parseQuery(ex.getRequestURI().getRawQuery());
+        String passwordError = passwordChangeError(queryParameters.get("passwordError"));
+        String passwordDialogOpen = passwordError.isEmpty() ? "" : " data-show-on-load='true'";
+        String passwordErrorMarkup = passwordError.isEmpty() ? ""
+            : "<p class='password-error' role='alert'>" + esc(passwordError) + "</p>";
+        String passwordSuccessBanner = "1".equals(queryParameters.get("passwordUpdated"))
+            ? "<div class='password-success' role='status'>Password updated successfully.</div>" : "";
 
         StringBuilder rows = new StringBuilder();
         String query = "SELECT * FROM notices";
@@ -275,6 +307,9 @@ public class WebPortalServer {
               h1,h2,h3,.title{letter-spacing:-.02em}
               body{background:#f1f5f9;color:#0f172a}
               header{background:#0f172a;color:#fff;padding:16px 32px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+              .header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+              .header-actions form{margin:0}
+              .header-actions button{margin:0}
               header a{color:#93c5fd;text-decoration:none;font-size:14px;font-weight:600}
               header strong{font-family:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;font-size:22px;font-weight:700;letter-spacing:-.02em}
               .wrap{max-width:920px;margin:28px auto;padding:0 16px}
@@ -330,13 +365,41 @@ public class WebPortalServer {
               .post-modal h3{font-size:26px;font-weight:700}
               .by{margin-top:12px;font-size:12px;color:#64748b;font-weight:600}
               .err{background:#fee2e2;color:#b91c1c;padding:12px;border-radius:12px}
+              .password-success{margin-bottom:16px;padding:12px 16px;border:1px solid #a7f3d0;border-left:4px solid #10b981;border-radius:12px;background:#ecfdf5;color:#065f46;font-size:14px;font-weight:600}
+              .password-modal{width:min(480px,calc(100% - 28px));max-height:90vh;overflow:hidden;border:0;border-radius:20px;padding:0;background:#fff;box-shadow:0 24px 70px rgba(15,23,42,.24)}
+              .password-modal[open]{margin:auto;animation:modal-in .18s ease-out}
+              .password-modal.closing{animation:modal-out .14s ease-in forwards}
+              .password-modal::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
+              .password-form{position:relative;padding:28px;border-radius:20px}
+              .password-form h2{margin-bottom:6px;font-size:24px}
+              .password-form>p{margin-bottom:16px;color:#64748b;font-size:14px}
+              .password-form label{display:block;margin:13px 0 6px;color:#334155;font-size:13px;font-weight:600}
+              .password-field{display:flex;gap:8px}
+              .password-field input{flex:1;min-width:0}
+              .password-field button{width:64px;margin:0;padding:8px;border-radius:12px;background:#e2e8f0;color:#334155;font-size:12px}
+              .password-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+              .password-actions button{width:auto;margin:0}
+              .password-actions .cancel-modal{background:#e2e8f0;color:#334155}
+              .password-error{margin:12px 0 0!important;padding:10px 12px;border:1px solid #fecdd3;border-left:4px solid #e11d48;border-radius:12px;background:#fff1f2;color:#9f1239!important}
             </style></head><body>
             <header><div><strong>GNIMS Digital Notice Board</strong> &nbsp;|&nbsp; """ + esc(session.fullName) + " (" + esc(session.role) + ")</div>"
-            + "<form method='POST' action='/logout'><button type='submit'>Logout</button></form></header>"
+            + "<div class='header-actions'><button type='button' onclick=\"document.getElementById('change-password-modal').showModal()\">Change Password</button>"
+            + "<form method='POST' action='/logout'><button type='submit'>Logout</button></form></div></header>"
             + "<div class='wrap'>" + (isCoordinator
                 ? "<div class='coordinator-banner'>MCA Coordinator — Viewing All Faculty Notices</div>" : "")
-            + adminForm + (rows.length() == 0 ? "<div class='notice'>No active notices posted yet.</div>" : rows)
-            + "</div><script>function closeNoticeModal(){const dialog=document.getElementById('post-notice-modal');if(!dialog||!dialog.open||dialog.classList.contains('closing'))return;dialog.classList.add('closing');setTimeout(()=>{if(dialog.open)dialog.close();dialog.classList.remove('closing');},140);}const noticeDialog=document.getElementById('post-notice-modal');if(noticeDialog){noticeDialog.addEventListener('cancel',event=>{event.preventDefault();closeNoticeModal();});noticeDialog.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();closeNoticeModal();}});}function validateAttachment(form){const file=form.elements.attachment.files[0];if(file&&file.size>" + MAX_ATTACHMENT_BYTES
+            + passwordSuccessBanner + adminForm + (rows.length() == 0 ? "<div class='notice'>No active notices posted yet.</div>" : rows)
+            + "</div><dialog class='password-modal' id='change-password-modal'" + passwordDialogOpen + "><form class='password-form' method='POST' action='/change-password'>"
+            + "<button class='modal-close' type='button' aria-label='Close' onclick='closePasswordModal()'>×</button>"
+            + "<h2>Change Password</h2><p>Choose a new password with at least 6 characters.</p>"
+            + "<label for='current-password'>Current Password</label><div class='password-field'><input id='current-password' name='currentPassword' type='password' autocomplete='current-password' required>"
+            + "<button type='button' data-password-target='current-password' aria-label='Show current password'>Show</button></div>"
+            + "<label for='new-password'>New Password</label><div class='password-field'><input id='new-password' name='newPassword' type='password' minlength='6' autocomplete='new-password' required>"
+            + "<button type='button' data-password-target='new-password' aria-label='Show new password'>Show</button></div>"
+            + "<label for='confirm-new-password'>Confirm New Password</label><div class='password-field'><input id='confirm-new-password' name='confirmNewPassword' type='password' minlength='6' autocomplete='new-password' required>"
+            + "<button type='button' data-password-target='confirm-new-password' aria-label='Show confirmation password'>Show</button></div>"
+            + passwordErrorMarkup
+            + "<div class='password-actions'><button type='button' class='cancel-modal' onclick='closePasswordModal()'>Cancel</button><button type='submit'>Update Password</button></div></form></dialog>"
+            + "<script>function closeNoticeModal(){const dialog=document.getElementById('post-notice-modal');if(!dialog||!dialog.open||dialog.classList.contains('closing'))return;dialog.classList.add('closing');setTimeout(()=>{if(dialog.open)dialog.close();dialog.classList.remove('closing');},140);}const noticeDialog=document.getElementById('post-notice-modal');if(noticeDialog){noticeDialog.addEventListener('cancel',event=>{event.preventDefault();closeNoticeModal();});noticeDialog.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();closeNoticeModal();}});}function closePasswordModal(){const dialog=document.getElementById('change-password-modal');if(!dialog||!dialog.open||dialog.classList.contains('closing'))return;dialog.classList.add('closing');setTimeout(()=>{if(dialog.open)dialog.close();dialog.classList.remove('closing');},140);}const passwordDialog=document.getElementById('change-password-modal');passwordDialog.addEventListener('cancel',event=>{event.preventDefault();closePasswordModal();});passwordDialog.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();closePasswordModal();}});passwordDialog.querySelectorAll('[data-password-target]').forEach(button=>button.addEventListener('click',()=>{const input=document.getElementById(button.dataset.passwordTarget);input.type=input.type==='password'?'text':'password';const visible=input.type==='text';button.textContent=visible?'Hide':'Show';button.setAttribute('aria-label',(visible?'Hide':'Show')+' '+input.id.replaceAll('-',' '));}));const passwordForm=passwordDialog.querySelector('form');let passwordError=passwordForm.querySelector('.password-error');function showPasswordError(message){if(!passwordError){passwordError=document.createElement('p');passwordError.className='password-error';passwordError.setAttribute('role','alert');passwordForm.querySelector('.password-actions').before(passwordError);}passwordError.textContent=message;}passwordForm.addEventListener('input',()=>{if(passwordError){passwordError.remove();passwordError=null;}});passwordForm.addEventListener('submit',event=>{const current=passwordForm.elements.currentPassword.value;const next=passwordForm.elements.newPassword.value;const confirm=passwordForm.elements.confirmNewPassword.value;let message='';if(!current||!next||!confirm)message='Please complete all password fields.';else if(next.length<6)message='Your new password must be at least 6 characters long.';else if(next===current)message='Your new password must be different from your current password.';else if(next!==confirm)message='The new password and confirmation do not match.';if(message){event.preventDefault();showPasswordError(message);}});if(passwordDialog.dataset.showOnLoad)passwordDialog.showModal();const successBanner=document.querySelector('.password-success');if(successBanner)setTimeout(()=>successBanner.remove(),3500);function validateAttachment(form){const file=form.elements.attachment.files[0];if(file&&file.size>" + MAX_ATTACHMENT_BYTES
             + "){alert('Attachments must be 4 MB or smaller. Please choose another file.');form.elements.attachment.value='';return false;}return true;}</script></body></html>";
         sendHtml(ex, html);
     }
@@ -508,6 +571,86 @@ public class WebPortalServer {
     private static void handleLogout(HttpExchange ex) throws IOException {
         clearSession(ex);
         redirect(ex, "/");
+    }
+
+    private static void handleChangePassword(HttpExchange ex) throws IOException {
+        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            ex.getResponseHeaders().set("Allow", "POST");
+            ex.sendResponseHeaders(405, -1);
+            return;
+        }
+        UserSession session = getSession(ex);
+        if (session == null) {
+            redirect(ex, "/");
+            return;
+        }
+        if (!isGnimsEmail(session.email)) {
+            redirect(ex, "/dashboard?passwordError=service");
+            return;
+        }
+
+        Map<String, String> form = parseForm(ex);
+        String currentPassword = form.getOrDefault("currentPassword", "");
+        String newPassword = form.getOrDefault("newPassword", "");
+        String confirmNewPassword = form.getOrDefault("confirmNewPassword", "");
+        String errorCode = "";
+        if (currentPassword.isEmpty() || newPassword.isEmpty() || confirmNewPassword.isEmpty()) {
+            errorCode = "empty";
+        } else {
+            try (Connection conn = getConn();
+                 PreparedStatement select = conn.prepareStatement(
+                     "SELECT password FROM users WHERE LOWER(username)=? LIMIT 1")) {
+                select.setString(1, session.email.toLowerCase(Locale.ROOT));
+                try (ResultSet rs = select.executeQuery()) {
+                    if (!rs.next() || !currentPassword.equals(rs.getString("password"))) {
+                        errorCode = "current";
+                    }
+                }
+                if (errorCode.isEmpty() && newPassword.length() < 6) {
+                    errorCode = "minimum";
+                } else if (errorCode.isEmpty() && newPassword.equals(currentPassword)) {
+                    errorCode = "same";
+                } else if (errorCode.isEmpty() && !newPassword.equals(confirmNewPassword)) {
+                    errorCode = "mismatch";
+                }
+                if (errorCode.isEmpty()) {
+                    try (PreparedStatement update = conn.prepareStatement(
+                            "UPDATE users SET password=? WHERE LOWER(username)=? AND password=?")) {
+                        update.setString(1, newPassword);
+                        update.setString(2, session.email.toLowerCase(Locale.ROOT));
+                        update.setString(3, currentPassword);
+                        if (update.executeUpdate() != 1) errorCode = "current";
+                    }
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+                errorCode = "service";
+            }
+        }
+
+        if (errorCode.isEmpty()) {
+            redirect(ex, "/dashboard?passwordUpdated=1");
+        } else {
+            redirect(ex, "/dashboard?passwordError="
+                + URLEncoder.encode(errorCode, StandardCharsets.UTF_8));
+        }
+    }
+
+    private static String passwordChangeError(String code) {
+        if (code == null) return "";
+        switch (code) {
+            case "empty": return "Please complete all password fields.";
+            case "current": return "Your current password is incorrect. Please try again.";
+            case "minimum": return "Your new password must be at least 6 characters long.";
+            case "same": return "Your new password must be different from your current password.";
+            case "mismatch": return "The new password and confirmation do not match.";
+            case "service": return AUTH_SERVICE_ERROR;
+            default: return "";
+        }
+    }
+
+    private static boolean isGnimsEmail(String email) {
+        return email != null && email.matches("(?i)^[^@\\s]+@gnims\\.com$");
     }
 
     private static FormSubmission parseSubmission(HttpExchange ex) throws IOException, UploadException {

@@ -47,7 +47,9 @@ button:focus-visible { outline: 2px solid #7698b1; outline-offset: 2px; }
 .login-submit { width: min(100%, 340px); min-height: 48px; justify-self: center; margin-top: 10px; border-radius: 999px; }
 .secondary-button { min-height: 34px; padding: 0 12px; border: 1px solid #cbd4dc; border-radius: 12px; background: #fff; color: #526272; font-size: 11px; font-weight: 600; }
 .secondary-button:hover { background: #f7f8f9; }
-.login-error { margin: 3px 0; color: #a43838; font-size: 11px; }
+.login-error, .change-password-error { display: flex; align-items: flex-start; gap: 9px; margin: 5px 0; padding: 11px 12px; border-left: 4px solid #c2413b; border-radius: 12px; background: #fff1f0; color: #922e28; font-size: 13px; font-weight: 500; line-height: 1.5; }
+.login-warning-icon { flex: 0 0 18px; width: 18px; height: 18px; margin-top: 1px; }
+.change-password-error { display: block; }
 .demo-hint { display: grid; gap: 5px; margin-top: 20px; padding-top: 14px; border-top: 1px solid #edf0f2; color: #758391; font-size: 11px; line-height: 1.5; }
 .demo-hint strong { color: #465769; }
 
@@ -58,6 +60,23 @@ button:focus-visible { outline: 2px solid #7698b1; outline-offset: 2px; }
 .password-dialog p:not(.section-label) { margin: 11px 0 24px; color: #647282; font-size: 14px; line-height: 1.6; }
 .password-dialog form { display: flex; justify-content: flex-end; }
 .password-dialog .primary-button { min-height: 40px; font-size: 13px; }
+.change-password-dialog { width: min(500px, calc(100vw - 32px)); padding: 0; }
+.change-password-dialog[open] { animation: password-dialog-in .18s ease-out; }
+.change-password-dialog.is-closing { animation: password-dialog-out .14s ease-in forwards; }
+.change-password-dialog::backdrop { background: rgba(17, 33, 49, .58); backdrop-filter: blur(4px); }
+.change-password-form { position: relative; display: grid; gap: 8px; padding: 30px; }
+.change-password-form .section-label { margin: 0 0 1px; }
+.change-password-form h2 { margin: 0; color: #20394f; font-size: 26px; font-weight: 700; }
+.change-password-form label { margin-top: 5px; color: #3a4b5c; font-size: 13px; font-weight: 600; }
+.change-password-subtitle { margin: 0 0 5px; color: #647282; font-size: 14px; line-height: 1.5; }
+.password-field { display: flex; gap: 8px; }
+.password-field input { flex: 1; min-width: 0; min-height: 42px; padding: 9px 11px; border: 1px solid #ccd4dc; border-radius: 12px; outline: none; background: #fff; color: #26394b; font-size: 14px; font-weight: 500; }
+.password-field input:focus { border-color: #5a87aa; box-shadow: 0 0 0 2px #47789a1c; }
+.password-toggle { flex: 0 0 62px; min-height: 42px; margin: 0; padding: 0 10px; border: 1px solid #d5dee6; border-radius: 12px; background: #fff; color: #315d7e; font-size: 12px; font-weight: 600; }
+.password-toggle:hover { background: #f6f8fa; }
+.change-password-form .form-actions { margin-top: 5px; }
+@keyframes password-dialog-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes password-dialog-out { to { opacity: 0; transform: translateY(7px) scale(.98); } }
 
 .portal-screen { width: 100%; max-width: 1440px; margin: 25px auto 38px; padding: 0 clamp(24px, 4vw, 64px); }
 .portal-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 19px 0; border-bottom: 1px solid #dfe4e9; }

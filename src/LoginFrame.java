@@ -1,5 +1,7 @@
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.geom.RoundRectangle2D;
@@ -9,6 +11,7 @@ public class LoginFrame extends JFrame {
     private JTextField txtUsername;
     private JPasswordField txtPassword;
     private JComboBox<RoleOption> cmbRole;
+    private JLabel lblLoginError;
     private NoticeDAO noticeDAO = new NoticeDAO();
 
     public LoginFrame() {
@@ -58,7 +61,7 @@ public class LoginFrame extends JFrame {
         RoundedPanel loginCard = new RoundedPanel(20, Color.WHITE);
         loginCard.setLayout(new BoxLayout(loginCard, BoxLayout.Y_AXIS));
         loginCard.setBorder(new EmptyBorder(36, 34, 36, 34));
-        loginCard.setPreferredSize(new Dimension(390, 415));
+        loginCard.setPreferredSize(new Dimension(390, 455));
 
         JLabel welcomeLbl = new JLabel("Welcome Back");
         welcomeLbl.setFont(new Font("Segoe UI", Font.BOLD, 24));
@@ -94,6 +97,27 @@ public class LoginFrame extends JFrame {
         txtPassword = new JPasswordField();
         styleInputBox(txtPassword);
 
+        lblLoginError = new JLabel();
+        lblLoginError.setOpaque(true);
+        lblLoginError.setBackground(new Color(255, 241, 242));
+        lblLoginError.setForeground(new Color(159, 18, 57));
+        lblLoginError.setIcon(UIManager.getIcon("OptionPane.warningIcon"));
+        lblLoginError.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createMatteBorder(1, 4, 1, 1, new Color(225, 29, 72)),
+            new EmptyBorder(7, 9, 7, 9)
+        ));
+        lblLoginError.setAlignmentX(Component.LEFT_ALIGNMENT);
+        lblLoginError.setMaximumSize(new Dimension(340, 64));
+        lblLoginError.setVisible(false);
+        DocumentListener clearErrorListener = new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { clearLoginError(); }
+            @Override public void removeUpdate(DocumentEvent e) { clearLoginError(); }
+            @Override public void changedUpdate(DocumentEvent e) { clearLoginError(); }
+        };
+        txtUsername.getDocument().addDocumentListener(clearErrorListener);
+        txtPassword.getDocument().addDocumentListener(clearErrorListener);
+        cmbRole.addActionListener(e -> clearLoginError());
+
         // Enter-Key Login Support
         ActionListener enterSubmit = e -> handleLogin();
         txtUsername.addActionListener(enterSubmit);
@@ -120,7 +144,9 @@ public class LoginFrame extends JFrame {
         loginCard.add(lblPass);
         loginCard.add(Box.createVerticalStrut(6));
         loginCard.add(txtPassword);
-        loginCard.add(Box.createVerticalStrut(26));
+        loginCard.add(Box.createVerticalStrut(10));
+        loginCard.add(lblLoginError);
+        loginCard.add(Box.createVerticalStrut(10));
         loginCard.add(btnLogin);
 
         rightPanel.add(loginCard);
@@ -132,30 +158,48 @@ public class LoginFrame extends JFrame {
 
     private void handleLogin() {
         String user = txtUsername.getText().trim();
-        String pass = new String(txtPassword.getPassword()).trim();
+        String pass = new String(txtPassword.getPassword());
         String role = ((RoleOption) cmbRole.getSelectedItem()).role;
 
-        if (user.isEmpty() || pass.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Please enter both username and password.", "Validation", JOptionPane.WARNING_MESSAGE);
+        if (user.isEmpty() || pass.trim().isEmpty()) {
+            showLoginError("Please enter both your GNIMS email address and password to continue.");
+            return;
+        }
+        if (!user.matches("(?i)^[^@\\s]+@gnims\\.com$")) {
+            showLoginError("Please sign in using your official @gnims.com email address.");
             return;
         }
 
         try {
-            String[] userData = noticeDAO.authenticateUser(user, pass, role);
+            String[] userData = noticeDAO.authenticateUser(user, pass);
             if (userData != null) {
+                if (!role.equalsIgnoreCase(userData[1])) {
+                    showLoginError("Access denied for the selected portal role. Please select your assigned role from the dropdown and sign in again.");
+                    return;
+                }
                 dispose();
                 boolean coordinator = "COORDINATOR".equals(userData[1]);
                 new MainDashboard(user, userData[0], !"STUDENT".equals(userData[1]), coordinator, userData[2]).setVisible(true);
             } else {
-                JOptionPane.showMessageDialog(this, "Invalid credentials for selected role (" + role + ").", "Login Failed", JOptionPane.ERROR_MESSAGE);
+                showLoginError("Authentication failed. The email address or password you entered is incorrect. Please verify your credentials and try again.");
             }
         } catch (SQLException e) {
-            String details = e.getMessage();
-            if (e.getSQLState() != null) {
-                details += " (SQLState: " + e.getSQLState() + ")";
-            }
-            JOptionPane.showMessageDialog(this, "Database error: " + details, "Database Connection Failed", JOptionPane.ERROR_MESSAGE);
+            e.printStackTrace();
+            showLoginError("Unable to connect to the authentication service right now. Please try again in a moment.");
         }
+    }
+
+    private void showLoginError(String message) {
+        lblLoginError.setText("<html><div style='width:260px'>" + message + "</div></html>");
+        lblLoginError.setVisible(true);
+        revalidate();
+    }
+
+    private void clearLoginError() {
+        if (lblLoginError == null || !lblLoginError.isVisible()) return;
+        lblLoginError.setText("");
+        lblLoginError.setVisible(false);
+        revalidate();
     }
 
     private static final class RoleOption {

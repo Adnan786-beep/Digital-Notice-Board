@@ -3,14 +3,6 @@ const ATTACHMENT_DB = "gnims-campus-board-attachments-v1";
 const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
 const ALLOWED_ATTACHMENT_TYPES = ["image/png", "image/jpeg", "image/webp", "application/pdf"];
 
-const DEMO_ACCOUNTS = [
-  { email: "adnan.nagarwala@gnims.com", password: "student123", fullName: "Adnan Nagarwala", rollNo: "26MCA064", role: "STUDENT", subject: "" },
-  { email: "ifrah.teacher@gnims.com", password: "teacher123", fullName: "Prof. Ifrah Kampoo (Advanced Java)", rollNo: "", role: "PROFESSOR", subject: "Advanced Java" },
-  { email: "ifrah.kampoo@gnims.com", password: "admin123", fullName: "Prof. Ifrah Kampoo (MCA Coordinator)", rollNo: "", role: "COORDINATOR", subject: "MCA Coordinator" },
-  { email: "mansi@gnims.com", password: "teacher123", fullName: "Prof. Mansi (SPM)", rollNo: "", role: "PROFESSOR", subject: "Software Project Management (SPM)" },
-  { email: "lohita@gnims.com", password: "teacher123", fullName: "Prof. Lohita (Digital Marketing)", rollNo: "", role: "PROFESSOR", subject: "Digital Marketing" }
-];
-
 const initialNotices = [
   {
     id: "exam-timetable",
@@ -74,6 +66,10 @@ const loginForm = document.querySelector("#login-form");
 const roleSelector = document.querySelector("#role-selector");
 const passwordDialog = document.querySelector("#password-dialog");
 const loginError = document.querySelector("#login-error");
+const loginErrorMessage = loginError.querySelector(".login-error-message");
+const changePasswordDialog = document.querySelector("#change-password-dialog");
+const changePasswordForm = document.querySelector("#change-password-form");
+const changePasswordError = document.querySelector("#change-password-error");
 const noticeList = document.querySelector("#notice-list");
 const searchInput = document.querySelector("#notice-search");
 const emptyState = document.querySelector("#empty-state");
@@ -89,6 +85,7 @@ let currentSubject = "";
 let selectedFilter = "All";
 let toastTimeout;
 let noticeRenderId = 0;
+const CONNECTION_ERROR = "Unable to connect to the authentication service right now. Please try again in a moment.";
 
 document.querySelector("#forgot-password").addEventListener("click", () => passwordDialog.showModal());
 
@@ -97,6 +94,60 @@ function showToast(message) {
   toast.classList.add("is-visible");
   clearTimeout(toastTimeout);
   toastTimeout = setTimeout(() => toast.classList.remove("is-visible"), 2600);
+}
+
+function showLoginError(message) {
+  loginErrorMessage.textContent = message;
+  loginError.hidden = false;
+}
+
+function clearLoginError() {
+  loginErrorMessage.textContent = "";
+  loginError.hidden = true;
+}
+
+async function postJson(url, body) {
+  let response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  } catch {
+    throw new Error(CONNECTION_ERROR);
+  }
+
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error(CONNECTION_ERROR);
+  }
+  if (!response.ok) throw new Error(payload.message || CONNECTION_ERROR);
+  return payload;
+}
+
+async function enterPortal(user) {
+  currentUser = user.fullName;
+  currentEmail = user.username;
+  currentRollNo = user.rollNo || "";
+  currentSubject = user.subject || "";
+  currentRole = user.role;
+  roleSelector.value = currentRole;
+  clearLoginError();
+  loginScreen.hidden = true;
+  portalScreen.hidden = false;
+  document.body.classList.remove("login-page");
+  document.querySelector("#account-name").textContent = currentUser;
+  document.querySelector("#account-role").textContent = currentRole;
+  document.querySelector("#welcome-title").textContent = `Welcome, ${currentUser}`;
+  document.querySelector("#open-post-form").hidden = currentRole !== "PROFESSOR" && currentRole !== "COORDINATOR";
+  selectedFilter = "All";
+  searchInput.value = "";
+  await renderNotices();
+  window.scrollTo(0, 0);
 }
 
 function readNotices() {
@@ -301,44 +352,38 @@ async function renderNotices() {
 }
 
 roleSelector.addEventListener("change", () => {
+  clearLoginError();
   currentRole = roleSelector.value;
   const roleLabel = currentRole === "PROFESSOR" ? "Teacher / Professor" : currentRole === "COORDINATOR" ? "MCA Coordinator" : "Student";
   document.querySelector("#login-submit").textContent = `Sign in as ${roleLabel}`;
 });
+
+document.querySelector("#username").addEventListener("input", clearLoginError);
+document.querySelector("#password").addEventListener("input", clearLoginError);
 
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
   const username = document.querySelector("#username").value.trim().toLowerCase();
   const password = document.querySelector("#password").value;
   currentRole = roleSelector.value;
-  const account = DEMO_ACCOUNTS.find(user => user.email === username && user.password === password && user.role === currentRole);
-  if (!account) {
-    loginError.textContent = "The email, password, or selected account type is incorrect.";
-    loginError.hidden = false;
-    return;
+  clearLoginError();
+  try {
+    const result = await postJson("/api/login", { username, password, role: currentRole });
+    await enterPortal(result.user);
+  } catch (error) {
+    showLoginError(error.message);
   }
-
-  currentUser = account.fullName;
-  currentEmail = account.email;
-  currentRollNo = account.rollNo;
-  currentSubject = account.subject;
-  loginError.hidden = true;
-  loginScreen.hidden = true;
-  portalScreen.hidden = false;
-  document.body.classList.remove("login-page");
-  document.querySelector("#account-name").textContent = currentUser;
-  document.querySelector("#account-role").textContent = currentRole;
-  document.querySelector("#welcome-title").textContent = `Welcome, ${currentUser}`;
-  document.querySelector("#open-post-form").hidden = currentRole !== "PROFESSOR" && currentRole !== "COORDINATOR";
-  selectedFilter = "All";
-  searchInput.value = "";
-  await renderNotices();
-  window.scrollTo(0, 0);
 });
 
-document.querySelector("#logout-button").addEventListener("click", () => {
+document.querySelector("#logout-button").addEventListener("click", async () => {
+  try {
+    await postJson("/api/logout", {});
+  } catch (error) {
+    showToast(error.message);
+    return;
+  }
   loginForm.reset();
-  loginError.hidden = true;
+  clearLoginError();
   portalScreen.hidden = true;
   loginScreen.hidden = false;
   document.body.classList.add("login-page");
@@ -351,6 +396,110 @@ document.querySelector("#logout-button").addEventListener("click", () => {
   document.querySelector("#login-submit").textContent = "Sign in as Student";
   window.scrollTo(0, 0);
 });
+
+function showChangePasswordError(message) {
+  changePasswordError.textContent = message;
+  changePasswordError.hidden = false;
+}
+
+function clearChangePasswordError() {
+  changePasswordError.textContent = "";
+  changePasswordError.hidden = true;
+}
+
+function closeChangePasswordDialog() {
+  if (!changePasswordDialog.open || changePasswordDialog.classList.contains("is-closing")) return;
+  changePasswordDialog.classList.add("is-closing");
+  setTimeout(() => {
+    if (changePasswordDialog.open) changePasswordDialog.close();
+    changePasswordDialog.classList.remove("is-closing");
+  }, 140);
+}
+
+document.querySelector("#open-change-password").addEventListener("click", () => {
+  changePasswordForm.reset();
+  clearChangePasswordError();
+  changePasswordDialog.showModal();
+  document.querySelector("#current-password").focus();
+});
+document.querySelector("#close-change-password").addEventListener("click", closeChangePasswordDialog);
+document.querySelector("#cancel-change-password").addEventListener("click", closeChangePasswordDialog);
+changePasswordDialog.addEventListener("cancel", event => {
+  event.preventDefault();
+  closeChangePasswordDialog();
+});
+changePasswordDialog.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeChangePasswordDialog();
+  }
+});
+changePasswordForm.querySelectorAll("input").forEach(input => {
+  input.addEventListener("input", clearChangePasswordError);
+});
+document.querySelectorAll(".password-toggle").forEach(button => {
+  button.addEventListener("click", () => {
+    const input = document.getElementById(button.dataset.passwordTarget);
+    input.type = input.type === "password" ? "text" : "password";
+    const visible = input.type === "text";
+    button.textContent = visible ? "Hide" : "Show";
+    button.setAttribute("aria-label", `${visible ? "Hide" : "Show"} ${input.id.replaceAll("-", " ")}`);
+  });
+});
+changePasswordForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  clearChangePasswordError();
+  const currentPassword = changePasswordForm.elements.currentPassword.value;
+  const newPassword = changePasswordForm.elements.newPassword.value;
+  const confirmNewPassword = changePasswordForm.elements.confirmNewPassword.value;
+  if (!currentPassword || !newPassword || !confirmNewPassword) {
+    showChangePasswordError("Please complete all password fields.");
+    return;
+  }
+  if (newPassword.length < 6) {
+    showChangePasswordError("Your new password must be at least 6 characters long.");
+    return;
+  }
+  if (newPassword === currentPassword) {
+    showChangePasswordError("Your new password must be different from your current password.");
+    return;
+  }
+  if (newPassword !== confirmNewPassword) {
+    showChangePasswordError("The new password and confirmation do not match.");
+    return;
+  }
+  try {
+    const result = await postJson("/api/change-password", { currentPassword, newPassword, confirmNewPassword });
+    changePasswordForm.reset();
+    closeChangePasswordDialog();
+    showToast(result.message);
+  } catch (error) {
+    showChangePasswordError(error.message);
+  }
+});
+
+async function restoreSession() {
+  let response;
+  try {
+    response = await fetch("/api/session", { credentials: "same-origin", cache: "no-store" });
+  } catch {
+    showLoginError(CONNECTION_ERROR);
+    return;
+  }
+  if (response.status === 401) return;
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    showLoginError(CONNECTION_ERROR);
+    return;
+  }
+  if (!response.ok) {
+    showLoginError(result.message || CONNECTION_ERROR);
+    return;
+  }
+  await enterPortal(result.user);
+}
 
 filterButtons.forEach(button => {
   button.addEventListener("click", () => {
@@ -490,3 +639,4 @@ function setDefaultExpiry() {
 }
 
 setDefaultExpiry();
+restoreSession();

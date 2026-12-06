@@ -8,30 +8,38 @@ The database-backed Java portal seeds these GNIMS accounts: `adnan.nagarwala@gni
 
 ## Run locally
 
-Open `public/index.html` in a browser, or serve the project root with any static-file server:
+Install dependencies and run the Vercel development server with the required database and session environment variables configured locally:
 
 ```powershell
-Set-Location public
-python -m http.server 8000
+npm install
+npx vercel dev
 ```
 
-Then visit `http://localhost:8000/`.
+Do not commit local environment files or database credentials.
 
-The static Vercel page is a browser-only demo: its listed demo accounts are validated in frontend code and its notices, comments, and attachments are stored only in that browser. It is not secure authentication and does not share content between visitors. **Forgot password?** displays contact guidance only; it does not send a reset email. For database-backed accounts, notice permissions, and shared comments, run the Java/MySQL server.
+The browser UI uses the Vercel API for sign-in, session restoration, sign-out, and password changes. Notice data, comments, and attachments in the static browser UI remain local to each browser; use the Java/MySQL server for shared notice publishing, role-based notice permissions, attachments, and comments. **Forgot password?** displays contact guidance only; it does not send a reset email.
 
 ## Deploy to Vercel
 
-This project includes a static Vercel configuration. The Java Swing application and its Java HTTP server are not run by this static deployment, so the static demo does not connect to MySQL or share notices between visitors.
+This project serves the static frontend from `public` and deploys the Node.js serverless functions in `api`. The Java Swing application and Java HTTP server are not run by Vercel. The Vercel APIs use MySQL for account authentication and password changes; the browser notice feed is still local to each visitor.
 
 1. Push the project to a GitHub repository.
 2. In [Vercel](https://vercel.com/new), choose **Add New → Project** and import that repository.
-3. Keep the framework preset as **Other**. The project is configured to serve the `public` directory; no build command or environment variables are needed for this demo.
-4. Choose **Deploy**. Vercel will provide a public preview URL. Future pushes to the connected branch trigger a redeploy.
+3. Keep the framework preset as **Other**. The project serves the `public` directory and includes `/api` functions.
+4. Configure these environment variables in the Vercel project before deploying:
+   - `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASS` for the MySQL account database.
+   - `DB_PORT` (optional; defaults to `3306`).
+   - `DB_SSL_CA` (optional CA certificate). TLS certificate verification is enabled by default; set `DB_SSL=false` only when your database explicitly requires an unencrypted connection.
+   - `SESSION_SECRET`, a random secret of at least 32 characters used to sign the eight-hour authentication cookie.
+5. Ensure the MySQL `users` table and GNIMS accounts are initialized before using the Vercel login. The Java server initializes the schema and seeds the accounts when it first connects.
+6. Choose **Deploy**. Vercel will provide a public URL. Future pushes to the connected branch trigger a redeploy.
 
-If you use a manual file upload instead of importing the repository, upload all three files from `public` (`index.html`, `app.css`, and `app.js`) together. Uploading only `index.html` leaves the page without its styles and interactions.
+If you use a manual file upload instead of importing the repository, deploy the full repository. Uploading only the files from `public` omits the API functions and required server-side dependencies.
 
 ## Important database credential action
 
 A database password was previously embedded in `src/WebPortalServer.java`. It has been removed from the current source, but anyone with access to the repository history may still be able to retrieve it. Rotate the Aiven database password immediately, update any systems that use it, and remove the exposed value from Git history if the repository is public or shared. Do not put database credentials in frontend files or commit them to Git.
 
-The existing Java app can still be run separately where a Java runtime and database are available. Its database settings should be supplied through environment variables; a static Vercel site does not provide a Java server or connect this demo UI to that database.
+The current MySQL schema stores passwords in plaintext to remain compatible with the existing Java portal. Treat the demo credentials as temporary and do not use this configuration for production accounts until password hashing and a coordinated Java/Vercel migration are implemented.
+
+The existing Java app can still be run separately where a Java runtime and database are available. Its database settings should be supplied through environment variables. The Vercel APIs and Java portal can share the MySQL account database, but their notice feeds are currently separate.

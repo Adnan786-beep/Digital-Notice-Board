@@ -4,13 +4,12 @@ import java.util.List;
 
 public class NoticeDAO {
 
-    public String[] authenticateUser(String username, String password, String requiredRole) throws SQLException {
-        String sql = "SELECT full_name, role, subject FROM users WHERE username = ? AND password = ? AND role = ?";
+    public String[] authenticateUser(String username, String password) throws SQLException {
+        String sql = "SELECT full_name, role, subject FROM users WHERE LOWER(username) = LOWER(?) AND password = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, username);
             ps.setString(2, password);
-            ps.setString(3, requiredRole);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return new String[]{rs.getString("full_name"), rs.getString("role"), rs.getString("subject")};
@@ -20,7 +19,7 @@ public class NoticeDAO {
         return null;
     }
 
-    public boolean changePassword(String username, String oldPassword, String newPassword) {
+    public boolean changePassword(String username, String oldPassword, String newPassword) throws SQLException {
         String sql = "UPDATE users SET password = ? WHERE username = ? AND password = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -28,9 +27,6 @@ public class NoticeDAO {
             ps.setString(2, username);
             ps.setString(3, oldPassword);
             return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
         }
     }
 

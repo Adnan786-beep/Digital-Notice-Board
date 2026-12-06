@@ -245,8 +245,9 @@ public class MainDashboard extends JFrame {
 
     private void openChangePasswordDialog() {
         JDialog dialog = new JDialog(this, "Change Account Password", true);
-        dialog.setSize(390, 310);
+        dialog.setSize(430, 460);
         dialog.setLocationRelativeTo(this);
+        dialog.setResizable(false);
 
         JPanel panel = new JPanel();
         panel.setBackground(Color.WHITE);
@@ -260,25 +261,45 @@ public class MainDashboard extends JFrame {
 
         JPasswordField txtOld = new JPasswordField();
         JPasswordField txtNew = new JPasswordField();
+        JPasswordField txtConfirm = new JPasswordField();
         stylePassDialogField(txtOld);
         stylePassDialogField(txtNew);
+        stylePassDialogField(txtConfirm);
 
         LoginFrame.ModernButton btnSave = new LoginFrame.ModernButton("Update Password", new Color(37, 99, 235), new Color(29, 78, 216));
         btnSave.setMaximumSize(new Dimension(330, 38));
         btnSave.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         btnSave.addActionListener(e -> {
-            String oldP = new String(txtOld.getPassword()).trim();
-            String newP = new String(txtNew.getPassword()).trim();
-            if (oldP.isEmpty() || newP.isEmpty()) {
-                JOptionPane.showMessageDialog(dialog, "Please fill both fields.", "Required", JOptionPane.WARNING_MESSAGE);
+            String oldP = new String(txtOld.getPassword());
+            String newP = new String(txtNew.getPassword());
+            String confirmP = new String(txtConfirm.getPassword());
+            if (oldP.trim().isEmpty() || newP.isEmpty() || confirmP.isEmpty()) {
+                JOptionPane.showMessageDialog(dialog, "Please complete all password fields.", "Required", JOptionPane.WARNING_MESSAGE);
                 return;
             }
-            if (noticeDAO.changePassword(currentUsername, oldP, newP)) {
-                JOptionPane.showMessageDialog(dialog, "Password updated successfully!");
-                dialog.dispose();
-            } else {
-                JOptionPane.showMessageDialog(dialog, "Current password is incorrect.", "Failed", JOptionPane.ERROR_MESSAGE);
+            if (newP.length() < 6) {
+                JOptionPane.showMessageDialog(dialog, "Your new password must be at least 6 characters long.", "Password too short", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            if (newP.equals(oldP)) {
+                JOptionPane.showMessageDialog(dialog, "Your new password must be different from your current password.", "Choose a new password", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            if (!newP.equals(confirmP)) {
+                JOptionPane.showMessageDialog(dialog, "The new password and confirmation do not match.", "Passwords do not match", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            try {
+                if (noticeDAO.changePassword(currentUsername, oldP, newP)) {
+                    JOptionPane.showMessageDialog(dialog, "Password updated successfully.");
+                    dialog.dispose();
+                } else {
+                    JOptionPane.showMessageDialog(dialog, "Your current password is incorrect. Please try again.", "Password update failed", JOptionPane.ERROR_MESSAGE);
+                }
+            } catch (java.sql.SQLException ex) {
+                ex.printStackTrace();
+                JOptionPane.showMessageDialog(dialog, "Unable to connect to the authentication service right now. Please try again in a moment.", "Service unavailable", JOptionPane.ERROR_MESSAGE);
             }
         });
 
@@ -286,16 +307,36 @@ public class MainDashboard extends JFrame {
         panel.add(Box.createVerticalStrut(16));
         panel.add(createAdminLabel("Current Password"));
         panel.add(Box.createVerticalStrut(4));
-        panel.add(txtOld);
-        panel.add(Box.createVerticalStrut(12));
+        panel.add(createPasswordFieldRow(txtOld));
+        panel.add(Box.createVerticalStrut(10));
         panel.add(createAdminLabel("New Password"));
         panel.add(Box.createVerticalStrut(4));
-        panel.add(txtNew);
-        panel.add(Box.createVerticalStrut(18));
+        panel.add(createPasswordFieldRow(txtNew));
+        panel.add(Box.createVerticalStrut(10));
+        panel.add(createAdminLabel("Confirm New Password"));
+        panel.add(Box.createVerticalStrut(4));
+        panel.add(createPasswordFieldRow(txtConfirm));
+        panel.add(Box.createVerticalStrut(16));
         panel.add(btnSave);
 
         dialog.add(panel);
         dialog.setVisible(true);
+    }
+
+    private JPanel createPasswordFieldRow(JPasswordField field) {
+        JPanel row = new JPanel(new BorderLayout(8, 0));
+        row.setOpaque(false);
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+        row.setMaximumSize(new Dimension(330, 36));
+        row.add(field, BorderLayout.CENTER);
+
+        JCheckBox showPassword = new JCheckBox("Show");
+        showPassword.setOpaque(false);
+        showPassword.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        char echoChar = field.getEchoChar();
+        showPassword.addActionListener(e -> field.setEchoChar(showPassword.isSelected() ? (char) 0 : echoChar));
+        row.add(showPassword, BorderLayout.EAST);
+        return row;
     }
 
     private void stylePassDialogField(JPasswordField f) {

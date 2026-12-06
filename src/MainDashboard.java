@@ -17,6 +17,7 @@ public class MainDashboard extends JFrame {
     private String currentUserName;
     private String professorSubject;
     private boolean isProfessor;
+    private boolean isCoordinator;
     private NoticeDAO noticeDAO = new NoticeDAO();
 
     private JTable noticeTable;
@@ -55,12 +56,17 @@ public class MainDashboard extends JFrame {
     private Timer clockTimer, autoSyncTimer;
 
     public MainDashboard(String username, String fullName, boolean isProfessor) {
+        this(username, fullName, isProfessor, false);
+    }
+
+    public MainDashboard(String username, String fullName, boolean isProfessor, boolean isCoordinator) {
         this.currentUsername = username;
         this.currentUserName = fullName;
         this.isProfessor = isProfessor;
+        this.isCoordinator = isCoordinator;
         this.professorSubject = resolveProfessorSubject(username, fullName);
 
-        setTitle("GNIMS Digital Notice Board - " + (isProfessor ? "Professor Admin Portal" : "Student Portal"));
+        setTitle("GNIMS Digital Notice Board - " + (isCoordinator ? "MCA Coordinator Portal" : isProfessor ? "Professor Admin Portal" : "Student Portal"));
         setSize(1210, 745);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
@@ -180,7 +186,7 @@ public class MainDashboard extends JFrame {
         brandStack.add(lblInstitute);
         brandStack.add(lblBrand);
 
-        JLabel lblBadge = new JLabel(isProfessor ? "  PROFESSOR ADMIN  " : "  STUDENT PORTAL  ");
+        JLabel lblBadge = new JLabel(isCoordinator ? "  MCA COORDINATOR  " : isProfessor ? "  PROFESSOR ADMIN  " : "  STUDENT PORTAL  ");
         lblBadge.setOpaque(true);
         lblBadge.setBackground(isProfessor ? new Color(37, 99, 235) : new Color(16, 185, 129));
         lblBadge.setForeground(Color.WHITE);
@@ -811,7 +817,7 @@ public class MainDashboard extends JFrame {
         }
         int modelRow = noticeTable.convertRowIndexToModel(row);
         String noticeOwner = tableModel.getValueAt(modelRow, 4).toString();
-        if (!noticeOwner.equals(getFormattedAuthorWithSubject())) {
+        if (!isCoordinator && !noticeOwner.equals(getFormattedAuthorWithSubject())) {
             JOptionPane.showMessageDialog(this,
                 "Access Denied: This notice belongs to " + noticeOwner + ".\nYou can only edit or re-publish your own notices.",
                 "Permission Denied", JOptionPane.ERROR_MESSAGE);
@@ -940,9 +946,9 @@ public class MainDashboard extends JFrame {
 
             boolean success;
             if (editingNoticeId == null) {
-                success = noticeDAO.addNotice(title, desc, cat, prio, getFormattedAuthorWithSubject(), exp);
+                success = noticeDAO.addNotice(title, desc, cat, prio, getFormattedAuthorWithSubject(), currentUsername, exp);
             } else {
-                success = noticeDAO.updateNotice(editingNoticeId, title, desc, cat, prio, exp, getFormattedAuthorWithSubject());
+                success = noticeDAO.updateNotice(editingNoticeId, title, desc, cat, prio, exp, currentUsername, isCoordinator);
             }
 
             if (success) {
@@ -1020,7 +1026,7 @@ public class MainDashboard extends JFrame {
             int id = (int) tableModel.getValueAt(modelRow, 0);
             String noticeOwner = tableModel.getValueAt(modelRow, 4).toString();
 
-            if (!noticeOwner.equals(getFormattedAuthorWithSubject())) {
+            if (!isCoordinator && !noticeOwner.equals(getFormattedAuthorWithSubject())) {
                 JOptionPane.showMessageDialog(this,
                     "Access Denied: This notice was published by " + noticeOwner + ".\nYou can only delete your own notices.",
                     "Permission Denied", JOptionPane.ERROR_MESSAGE);
@@ -1028,7 +1034,7 @@ public class MainDashboard extends JFrame {
             }
 
             if (JOptionPane.showConfirmDialog(this, "Permanently delete your Notice #" + id + "?", "Confirm Delete", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
-                if (noticeDAO.deleteNotice(id, getFormattedAuthorWithSubject())) {
+                if (noticeDAO.deleteNotice(id, currentUsername, isCoordinator)) {
                     resetAdminForm();
                     loadDashboardData();
                     JOptionPane.showMessageDialog(this, "Your notice was deleted.");
@@ -1079,12 +1085,14 @@ public class MainDashboard extends JFrame {
 
     private void loadDashboardData() {
         tableModel.setRowCount(0);
-        List<Object[]> notices = showingExpiredArchive ? noticeDAO.getExpiredNotices() : noticeDAO.getActiveNotices();
+        List<Object[]> notices = showingExpiredArchive
+            ? noticeDAO.getExpiredNotices(isCoordinator ? "COORDINATOR" : isProfessor ? "PROFESSOR" : "STUDENT", currentUsername)
+            : noticeDAO.getActiveNotices(isCoordinator ? "COORDINATOR" : isProfessor ? "PROFESSOR" : "STUDENT", currentUsername);
         for (Object[] row : notices) {
             tableModel.addRow(row);
         }
 
-        int[] stats = noticeDAO.getDashboardStats();
+        int[] stats = noticeDAO.getDashboardStats(isCoordinator ? "COORDINATOR" : isProfessor ? "PROFESSOR" : "STUDENT", currentUsername);
         lblTotalCount.setText(String.valueOf(stats[0]));
         lblUrgentCount.setText(String.valueOf(stats[1]));
         lblExpiringCount.setText(String.valueOf(stats[2]));

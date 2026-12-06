@@ -8,7 +8,7 @@ import java.sql.SQLException;
 public class LoginFrame extends JFrame {
     private JTextField txtUsername;
     private JPasswordField txtPassword;
-    private JToggleButton btnStudentRole, btnProfRole;
+    private JToggleButton btnStudentRole, btnProfRole, btnCoordinatorRole;
     private NoticeDAO noticeDAO = new NoticeDAO();
 
     public LoginFrame() {
@@ -71,23 +71,27 @@ public class LoginFrame extends JFrame {
         subLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         // Role Selector Toggle Pills
-        JPanel rolePanel = new JPanel(new GridLayout(1, 2, 10, 0));
+        JPanel rolePanel = new JPanel(new GridLayout(1, 3, 6, 0));
         rolePanel.setOpaque(false);
         rolePanel.setMaximumSize(new Dimension(330, 40));
         rolePanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         btnStudentRole = createRoleToggle("Student", true);
-        btnProfRole = createRoleToggle("Professor", false);
+        btnProfRole = createRoleToggle("Teacher", false);
+        btnCoordinatorRole = createRoleToggle("Coordinator", false);
 
         ButtonGroup roleGroup = new ButtonGroup();
         roleGroup.add(btnStudentRole);
         roleGroup.add(btnProfRole);
+        roleGroup.add(btnCoordinatorRole);
 
         btnStudentRole.addActionListener(e -> updateRoleStyles());
         btnProfRole.addActionListener(e -> updateRoleStyles());
+        btnCoordinatorRole.addActionListener(e -> updateRoleStyles());
 
         rolePanel.add(btnStudentRole);
         rolePanel.add(btnProfRole);
+        rolePanel.add(btnCoordinatorRole);
 
         // Username Input
         JLabel lblUser = createFieldLabel("College Email / Username");
@@ -135,7 +139,8 @@ public class LoginFrame extends JFrame {
     private void handleLogin() {
         String user = txtUsername.getText().trim();
         String pass = new String(txtPassword.getPassword()).trim();
-        String role = btnProfRole.isSelected() ? "PROFESSOR" : "STUDENT";
+        String role = btnCoordinatorRole.isSelected() ? "COORDINATOR"
+            : btnProfRole.isSelected() ? "PROFESSOR" : "STUDENT";
 
         if (user.isEmpty() || pass.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Please enter both username and password.", "Validation", JOptionPane.WARNING_MESSAGE);
@@ -146,7 +151,8 @@ public class LoginFrame extends JFrame {
             String[] userData = noticeDAO.authenticateUser(user, pass, role);
             if (userData != null) {
                 dispose();
-                new MainDashboard(user, userData[0], "PROFESSOR".equals(userData[1])).setVisible(true);
+                boolean coordinator = "COORDINATOR".equals(userData[1]);
+                new MainDashboard(user, userData[0], !"STUDENT".equals(userData[1]), coordinator).setVisible(true);
             } else {
                 JOptionPane.showMessageDialog(this, "Invalid credentials for selected role (" + role + ").", "Login Failed", JOptionPane.ERROR_MESSAGE);
             }
@@ -161,7 +167,7 @@ public class LoginFrame extends JFrame {
 
     private JToggleButton createRoleToggle(String text, boolean selected) {
         JToggleButton btn = new JToggleButton(text, selected);
-        btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 11));
         btn.setFocusPainted(false);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btn.setBorder(BorderFactory.createLineBorder(new Color(203, 213, 225), 1, true));
@@ -169,16 +175,11 @@ public class LoginFrame extends JFrame {
     }
 
     private void updateRoleStyles() {
-        if (btnStudentRole.isSelected()) {
-            btnStudentRole.setBackground(new Color(37, 99, 235));
-            btnStudentRole.setForeground(Color.WHITE);
-            btnProfRole.setBackground(new Color(241, 245, 249));
-            btnProfRole.setForeground(new Color(71, 85, 105));
-        } else {
-            btnProfRole.setBackground(new Color(37, 99, 235));
-            btnProfRole.setForeground(Color.WHITE);
-            btnStudentRole.setBackground(new Color(241, 245, 249));
-            btnStudentRole.setForeground(new Color(71, 85, 105));
+        for (JToggleButton button : new JToggleButton[]{btnStudentRole, btnProfRole, btnCoordinatorRole}) {
+            if (button == null) continue;
+            boolean selected = button.isSelected();
+            button.setBackground(selected ? new Color(37, 99, 235) : new Color(241, 245, 249));
+            button.setForeground(selected ? Color.WHITE : new Color(71, 85, 105));
         }
     }
 

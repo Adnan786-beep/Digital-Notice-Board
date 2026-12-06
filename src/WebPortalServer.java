@@ -3,13 +3,24 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.*;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.sql.*;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class WebPortalServer {
+    private static final int MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
+    private static final int MAX_REQUEST_BYTES = MAX_ATTACHMENT_BYTES + 64 * 1024;
+    private static final String SESSION_COOKIE = "GNIMS_SESSION";
+    private static final long SESSION_TTL_MILLIS = 8 * 60 * 60 * 1000L;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final Map<String, UserSession> SESSIONS = new ConcurrentHashMap<>();
+
     public static void main(String[] args) throws Exception {
         int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "10000"));
         HttpServer server = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
@@ -18,28 +29,15 @@ public class WebPortalServer {
         server.createContext("/dashboard", WebPortalServer::handleDashboard);
         server.createContext("/add", WebPortalServer::handleAddNotice);
         server.createContext("/delete", WebPortalServer::handleDeleteNotice);
+        server.createContext("/comment", WebPortalServer::handleComment);
+        server.createContext("/logout", WebPortalServer::handleLogout);
         server.setExecutor(null);
         server.start();
         System.out.println("GNIMS Web Portal running on port " + port);
     }
 
     private static Connection getConn() throws SQLException {
-        String host = requiredEnvironment("DB_HOST");
-        String port = requiredEnvironment("DB_PORT");
-        String db   = requiredEnvironment("DB_NAME");
-        String user = requiredEnvironment("DB_USER");
-        String pass = requiredEnvironment("DB_PASS");
-        String url  = "jdbc:mysql://" + host + ":" + port + "/" + db
-                    + "?useSSL=true&requireSSL=true&verifyServerCertificate=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
-        return DriverManager.getConnection(url, user, pass);
-    }
-
-    private static String requiredEnvironment(String name) throws SQLException {
-        String value = System.getenv(name);
-        if (value == null || value.isBlank()) {
-            throw new SQLException("Required environment variable " + name + " is not set.");
-        }
-        return value.trim();
+        return DBConnection.getConnection();
     }
 
     private static void handleLogin(HttpExchange ex) throws IOException {
@@ -47,25 +45,31 @@ public class WebPortalServer {
             redirect(ex, "/");
             return;
         }
+        if (getSession(ex) != null && !"POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            redirect(ex, "/dashboard");
+            return;
+        }
         String error = "";
         if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
             Map<String, String> form = parseForm(ex);
-            String email = form.getOrDefault("email", "").trim();
-            String password = form.getOrDefault("password", "").trim();
+            String email = form.getOrDefault("email", "").trim().toLowerCase(Locale.ROOT);
+            String password = form.getOrDefault("password", "");
             String selectedRole = form.getOrDefault("role", "STUDENT").trim().toUpperCase();
 
             try (Connection conn = getConn();
                  PreparedStatement ps = conn.prepareStatement(
-                     "SELECT full_name, role FROM users WHERE LOWER(username)=LOWER(?) AND password=? AND UPPER(role)=?")) {
+                     "SELECT username, full_name, role, roll_no FROM users WHERE LOWER(username)=LOWER(?) AND password=? AND role=?")) {
                 ps.setString(1, email);
                 ps.setString(2, password);
                 ps.setString(3, selectedRole);
-                ResultSet rs = ps.executeQuery();
-                if (rs.next()) {
-                    String dbRole = rs.getString("role");
-                    String fullName = rs.getString("full_name");
-                    redirect(ex, "/dashboard?role=" + enc(dbRole) + "&name=" + enc(fullName));
-                    return;
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        UserSession session = new UserSession(rs.getString("username"), rs.getString("full_name"),
+                            rs.getString("role"), rs.getString("roll_no"));
+                        setSessionCookie(ex, createSession(session));
+                        redirect(ex, "/dashboard");
+                        return;
+                    }
                 }
                 error = "<div class='err'>Invalid credentials or wrong role selected.</div>";
             } catch (Exception e) {
@@ -84,19 +88,19 @@ public class WebPortalServer {
               .left h1{font-size:42px;line-height:1.15;margin-bottom:18px}
               .left p{color:#cbd5e1;font-size:16px;max-width:440px;line-height:1.6}
               .right{flex:1;display:flex;align-items:center;justify-content:center;padding:32px;background:#fff}
-              .card{width:100%;max-width:410px;border:1px solid #e2e8f0;border-radius:14px;padding:36px;box-shadow:0 10px 25px rgba(0,0,0,.04)}
+              .card{width:100%;max-width:450px;border:1px solid #e2e8f0;border-radius:14px;padding:36px;box-shadow:0 10px 25px rgba(0,0,0,.04)}
               h2{font-size:26px;color:#0f172a;margin-bottom:6px}
               .sub{color:#64748b;font-size:14px;margin-bottom:22px}
-              .roles{display:flex;gap:10px;margin-bottom:18px}
-              .roles label{flex:1;text-align:center;padding:10px;border:1px solid #cbd5e1;border-radius:8px;cursor:pointer;font-weight:600;font-size:14px}
-              .roles input{margin-right:6px}
+              .roles{display:flex;gap:8px;margin-bottom:18px}
+              .roles label{flex:1;text-align:center;padding:10px 5px;border:1px solid #cbd5e1;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px}
+              .roles input{margin-right:4px}
               label.lbl{display:block;font-size:13px;font-weight:600;color:#334155;margin:14px 0 6px}
-              input[type=text],input[type=password]{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
+              input[type=email],input[type=password]{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
               button{width:100%;margin-top:22px;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer}
               button:hover{background:#1d4ed8}
               .err{background:#fee2e2;color:#b91c1c;padding:10px;border-radius:8px;font-size:13px;margin-bottom:14px}
-              .hint{margin-top:16px;padding-top:14px;border-top:1px solid #f1f5f9;font-size:12px;color:#64748b;line-height:1.6}
-              @media(max-width:800px){body{flex-direction:column}.left{padding:36px 24px}}
+              .hint{margin-top:16px;padding-top:14px;border-top:1px solid #f1f5f9;font-size:12px;color:#64748b;line-height:1.7}
+              @media(max-width:800px){body{flex-direction:column}.left{padding:36px 24px}.card{padding:28px 22px}}
             </style></head><body>
             <div class='left'>
               <div class='badge'>GURU NANAK INSTITUTE OF MANAGEMENT STUDIES</div>
@@ -108,70 +112,125 @@ public class WebPortalServer {
               """ + error + """
               <div class='roles'>
                 <label><input type='radio' name='role' value='STUDENT' checked>Student</label>
-                <label><input type='radio' name='role' value='PROFESSOR'>Professor</label>
+                <label><input type='radio' name='role' value='PROFESSOR'>Teacher</label>
+                <label><input type='radio' name='role' value='COORDINATOR'>Coordinator</label>
               </div>
-              <label class='lbl'>College Email / Username</label>
-              <input type='text' name='email' placeholder='name@gnims.edu.in' required>
+              <label class='lbl'>College Email</label>
+              <input type='email' name='email' placeholder='name@gnims.com' required>
               <label class='lbl'>Password</label>
-              <input type='password' name='password' placeholder='••••••••' required>
+              <input type='password' name='password' placeholder='Enter your password' required>
               <button type='submit'>Sign In to Portal</button>
+              <div class='hint'><strong>Demo accounts</strong><br>
+                Student: adnan.nagarwala@gnims.com / student123<br>
+                Teacher: mansi@gnims.com or lohita@gnims.com / teacher123<br>
+                Coordinator: ifrah.kampoo@gnims.com / admin123
+              </div>
             </form></div></body></html>
             """;
         sendHtml(ex, html);
     }
 
+    private static String createSession(UserSession session) {
+        byte[] tokenBytes = new byte[32];
+        SECURE_RANDOM.nextBytes(tokenBytes);
+        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
+        SESSIONS.put(token, session);
+        return token;
+    }
+
+    private static void setSessionCookie(HttpExchange ex, String token) {
+        String secure = "https".equalsIgnoreCase(ex.getRequestHeaders().getFirst("X-Forwarded-Proto")) ? "; Secure" : "";
+        ex.getResponseHeaders().add("Set-Cookie", SESSION_COOKIE + "=" + token + "; Path=/; HttpOnly; SameSite=Lax" + secure);
+    }
+
+    private static UserSession getSession(HttpExchange ex) {
+        String cookieHeader = ex.getRequestHeaders().getFirst("Cookie");
+        if (cookieHeader == null) return null;
+        for (String cookie : cookieHeader.split(";")) {
+            String[] pair = cookie.trim().split("=", 2);
+            if (pair.length != 2 || !SESSION_COOKIE.equals(pair[0])) continue;
+            UserSession session = SESSIONS.get(pair[1]);
+            if (session == null) return null;
+            if (System.currentTimeMillis() - session.lastAccess > SESSION_TTL_MILLIS) {
+                SESSIONS.remove(pair[1], session);
+                return null;
+            }
+            session.lastAccess = System.currentTimeMillis();
+            return session;
+        }
+        return null;
+    }
+
+    private static void clearSession(HttpExchange ex) {
+        String cookieHeader = ex.getRequestHeaders().getFirst("Cookie");
+        if (cookieHeader != null) {
+            for (String cookie : cookieHeader.split(";")) {
+                String[] pair = cookie.trim().split("=", 2);
+                if (pair.length == 2 && SESSION_COOKIE.equals(pair[0])) SESSIONS.remove(pair[1]);
+            }
+        }
+        String secure = "https".equalsIgnoreCase(ex.getRequestHeaders().getFirst("X-Forwarded-Proto")) ? "; Secure" : "";
+        ex.getResponseHeaders().add("Set-Cookie", SESSION_COOKIE + "=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax" + secure);
+    }
+
     private static void handleDashboard(HttpExchange ex) throws IOException {
-        Map<String, String> q = parseQuery(ex.getRequestURI().getRawQuery());
-        String role = q.getOrDefault("role", "STUDENT");
-        String fullName = q.getOrDefault("name", "Guest");
-        boolean isProf = "PROFESSOR".equalsIgnoreCase(role);
+        UserSession session = getSession(ex);
+        if (session == null) {
+            redirect(ex, "/");
+            return;
+        }
+        boolean isProfessor = "PROFESSOR".equals(session.role);
+        boolean isCoordinator = "COORDINATOR".equals(session.role);
 
         StringBuilder rows = new StringBuilder();
+        String query = "SELECT * FROM notices";
+        if ("STUDENT".equals(session.role)) query += " WHERE expiry_date >= CURDATE()";
+        if (isProfessor) query += " WHERE posted_by_email = ?";
+        query += " ORDER BY CASE WHEN priority='Urgent' THEN 1 ELSE 2 END, id DESC";
         try (Connection conn = getConn();
-             Statement st = conn.createStatement();
-             ResultSet rs = st.executeQuery(
-                 "SELECT * FROM notices WHERE expiry_date >= CURDATE() ORDER BY CASE WHEN priority='Urgent' THEN 1 ELSE 2 END, id DESC")) {
-            while (rs.next()) {
-                int id = rs.getInt("id");
-                String title = rs.getString("title");
-                String cat = rs.getString("category");
-                String priority = rs.getString("priority");
-                String desc = rs.getString("description");
-                String postedBy = rs.getString("posted_by");
-                String expiry = rs.getString("expiry_date");
+             PreparedStatement ps = conn.prepareStatement(query)) {
+            if (isProfessor) ps.setString(1, session.email);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int id = rs.getInt("id");
+                    String title = rs.getString("title");
+                    String cat = rs.getString("category");
+                    String priority = rs.getString("priority");
+                    String desc = rs.getString("description");
+                    String postedBy = rs.getString("posted_by");
+                    String expiry = rs.getString("expiry_date");
+                    String attachment = renderAttachment(rs.getString("attachment_name"), rs.getString("attachment_data"));
+                    String priBadge = "Urgent".equalsIgnoreCase(priority)
+                        ? "<span class='urg'>URGENT</span>"
+                        : "<span class='norm'>" + esc(priority) + "</span>";
+                    String delBtn = isProfessor || isCoordinator
+                        ? "<form method='POST' action='/delete' style='display:inline'>"
+                          + "<input type='hidden' name='id' value='" + id + "'>"
+                          + "<button class='del'>Delete</button></form>"
+                        : "";
+                    String comments = renderComments(conn, id, session);
 
-                String priBadge = "Urgent".equalsIgnoreCase(priority)
-                    ? "<span class='urg'>URGENT</span>"
-                    : "<span class='norm'>" + esc(priority) + "</span>";
-
-                String delBtn = isProf
-                    ? "<form method='POST' action='/delete' style='display:inline'>"
-                      + "<input type='hidden' name='id' value='" + id + "'>"
-                      + "<input type='hidden' name='role' value='" + esc(role) + "'>"
-                      + "<input type='hidden' name='name' value='" + esc(fullName) + "'>"
-                      + "<button class='del'>Delete</button></form>"
-                    : "";
-
-                rows.append("<div class='notice'>")
-                    .append("<div class='ntop'><span class='tag'>").append(esc(cat)).append("</span>")
-                    .append(priBadge)
-                    .append("<span class='dt'>Valid till: ").append(esc(expiry)).append("</span>")
-                    .append(delBtn).append("</div>")
-                    .append("<h3>").append(esc(title)).append("</h3>")
-                    .append("<p>").append(esc(desc)).append("</p>")
-                    .append("<div class='by'>Posted by: ").append(esc(postedBy)).append("</div>")
-                    .append("</div>");
+                    rows.append("<div class='notice'>")
+                        .append("<div class='ntop'><span class='tag'>").append(esc(cat)).append("</span>")
+                        .append(priBadge)
+                        .append("<span class='dt'>Valid till: ").append(esc(expiry)).append("</span>")
+                        .append(delBtn).append("</div>")
+                        .append("<h3>").append(esc(title)).append("</h3>")
+                        .append("<p>").append(esc(desc)).append("</p>")
+                        .append(attachment)
+                        .append("<div class='by'>Posted by: ").append(esc(postedBy)).append("</div>")
+                        .append(comments)
+                        .append("</div>");
+                }
             }
         } catch (Exception e) {
             rows.append("<div class='err'>Could not load notices: ").append(esc(e.getMessage())).append("</div>");
         }
 
         String defaultExpiry = LocalDate.now().plusDays(15).toString();
-        String adminForm = isProf ? """
-            <form class='postbox' method='POST' action='/add'>
+        String adminForm = isProfessor ? """
+            <form class='postbox' method='POST' action='/add' enctype='multipart/form-data' onsubmit='return validateAttachment(this)'>
               <h3>Publish New Notice</h3>
-              <input type='hidden' name='role' value='""" + esc(role) + "'>" +
-              "<input type='hidden' name='name' value='" + esc(fullName) + "'>" + """
               <div class='row'>
                 <input type='text' name='title' placeholder='Notice Title' required>
                 <select name='category'><option>Exams</option><option>Academic</option><option>Events</option><option>Placement</option></select>
@@ -179,6 +238,9 @@ public class WebPortalServer {
                 <input type='date' name='expiry_date' value='""" + defaultExpiry + "' required>" + """
               </div>
               <textarea name='description' rows='3' placeholder='Write notice details...' required></textarea>
+              <label class='file-label'>Optional attachment (JPG, PNG, WEBP, or PDF; maximum 4 MB)
+                <input type='file' name='attachment' accept='image/png, image/jpeg, image/webp, application/pdf'>
+              </label>
               <button type='submit'>Post Notice to Board</button>
             </form>
             """ : "";
@@ -198,6 +260,23 @@ public class WebPortalServer {
               input[type=text]{flex:2;min-width:200px}
               select,input[type=date]{flex:1;min-width:130px}
               textarea{width:100%}
+              .file-label{display:block;margin-top:12px;color:#334155;font-size:13px;font-weight:600}
+              input[type=file]{display:block;width:100%;margin-top:7px}
+              .attachment{margin-top:14px}
+              .attachment img{display:block;max-width:100%;max-height:360px;object-fit:contain;border-radius:8px}
+              .attachment iframe{display:block;width:100%;height:350px;border:1px solid #e2e8f0;border-radius:8px}
+              .attachment-link{display:inline-block;margin-top:10px;padding:8px 12px;border-radius:7px;background:#2563eb;color:#fff;text-decoration:none;font-size:13px;font-weight:600}
+              .attachment-link:hover{background:#1d4ed8}
+              .coordinator-banner{margin-bottom:16px;padding:12px 16px;border:1px solid #bfdbfe;border-radius:9px;background:#eff6ff;color:#1e40af;font-weight:700}
+              .comments{margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0}
+              .comments summary{font-weight:700;color:#334155;cursor:pointer}
+              .comment{margin-top:10px;padding:10px 12px;border-radius:8px;background:#f8fafc}
+              .comment-head{display:flex;align-items:center;gap:8px;color:#64748b;font-size:12px}
+              .comment-badge{padding:2px 7px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:11px;font-weight:700}
+              .comment p{margin-top:6px;white-space:pre-wrap}
+              .comment-form{display:flex;gap:8px;margin-top:12px}
+              .comment-form textarea{flex:1;min-width:0;min-height:44px}
+              .comment-form button{margin:0;white-space:nowrap}
               button{margin-top:10px;padding:10px 18px;background:#2563eb;color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer}
               button:hover{background:#1d4ed8}
               .del{background:#ef4444;padding:5px 10px;font-size:12px;margin:0 0 0 10px}
@@ -211,43 +290,419 @@ public class WebPortalServer {
               .by{margin-top:12px;font-size:12px;color:#64748b;font-weight:600}
               .err{background:#fee2e2;color:#b91c1c;padding:12px;border-radius:8px}
             </style></head><body>
-            <header><div><strong>GNIMS Digital Notice Board</strong> &nbsp;|&nbsp; """ + esc(fullName) + " (" + esc(role) + ")</div><a href='/'>Logout</a></header>" +
-            "<div class='wrap'>" + adminForm + (rows.length() == 0 ? "<div class='notice'>No active notices posted yet.</div>" : rows) + "</div></body></html>";
+            <header><div><strong>GNIMS Digital Notice Board</strong> &nbsp;|&nbsp; """ + esc(session.fullName) + " (" + esc(session.role) + ")</div>"
+            + "<form method='POST' action='/logout'><button type='submit'>Logout</button></form></header>"
+            + "<div class='wrap'>" + (isCoordinator
+                ? "<div class='coordinator-banner'>MCA Coordinator — Viewing All Faculty Notices</div>" : "")
+            + adminForm + (rows.length() == 0 ? "<div class='notice'>No active notices posted yet.</div>" : rows)
+            + "</div><script>function validateAttachment(form){const file=form.elements.attachment.files[0];if(file&&file.size>" + MAX_ATTACHMENT_BYTES
+            + "){alert('Attachments must be 4 MB or smaller. Please choose another file.');form.elements.attachment.value='';return false;}return true;}</script></body></html>";
         sendHtml(ex, html);
     }
 
+    private static String renderComments(Connection conn, int noticeId, UserSession session) throws SQLException {
+        StringBuilder html = new StringBuilder("<details class='comments'><summary>Questions &amp; Comments</summary>");
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT commenter_name, commenter_roll_or_role, comment_text, created_at "
+                + "FROM notice_comments WHERE notice_id = ? ORDER BY created_at ASC, id ASC")) {
+            ps.setInt(1, noticeId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Timestamp createdAt = rs.getTimestamp("created_at");
+                    String timestamp = createdAt == null ? "" : createdAt.toLocalDateTime()
+                        .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+                    html.append("<div class='comment'><div class='comment-head'><strong>")
+                        .append(esc(rs.getString("commenter_name"))).append("</strong><span class='comment-badge'>")
+                        .append(esc(rs.getString("commenter_roll_or_role"))).append("</span><time>")
+                        .append(esc(timestamp)).append("</time></div><p>")
+                        .append(esc(rs.getString("comment_text"))).append("</p></div>");
+                }
+            }
+        }
+        String placeholder = "STUDENT".equals(session.role) ? "Ask a question about this notice..." : "Reply to this notice...";
+        html.append("<form class='comment-form' method='POST' action='/comment'>")
+            .append("<input type='hidden' name='notice_id' value='").append(noticeId).append("'>")
+            .append("<textarea name='comment_text' maxlength='2000' placeholder='").append(esc(placeholder))
+            .append("' required></textarea><button type='submit'>Ask / Reply</button></form></details>");
+        return html.toString();
+    }
+
     private static void handleAddNotice(HttpExchange ex) throws IOException {
-        Map<String, String> f = parseForm(ex);
-        String role = f.getOrDefault("role", "PROFESSOR");
-        String fullName = f.getOrDefault("name", "Prof. Ifrah Kampoo (Advanced Java)");
-        try (Connection conn = getConn();
-             PreparedStatement ps = conn.prepareStatement(
-                 "INSERT INTO notices (title, description, category, priority, posted_by, expiry_date) VALUES (?, ?, ?, ?, ?, ?)")) {
-            ps.setString(1, f.getOrDefault("title", ""));
-            ps.setString(2, f.getOrDefault("description", ""));
-            ps.setString(3, f.getOrDefault("category", "Academic"));
-            ps.setString(4, f.getOrDefault("priority", "Normal"));
-            ps.setString(5, fullName);
-            ps.setString(6, f.getOrDefault("expiry_date", LocalDate.now().plusDays(15).toString()));
-            ps.executeUpdate();
+        UserSession session = getSession(ex);
+        if (session == null) {
+            sendUploadError(ex, "Please sign in before publishing a notice.", 401);
+            return;
+        }
+        if (!"PROFESSOR".equals(session.role)) {
+            sendUploadError(ex, "Only teachers can publish notices.", 403);
+            return;
+        }
+        try {
+            FormSubmission submission = parseSubmission(ex);
+            Map<String, String> f = submission.fields;
+            try (Connection conn = getConn();
+                 PreparedStatement ps = conn.prepareStatement(
+                     "INSERT INTO notices (title, description, category, priority, posted_by, posted_by_email, expiry_date, attachment_name, attachment_data) "
+                     + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                ps.setString(1, f.getOrDefault("title", ""));
+                ps.setString(2, f.getOrDefault("description", ""));
+                ps.setString(3, f.getOrDefault("category", "Academic"));
+                ps.setString(4, f.getOrDefault("priority", "Normal"));
+                ps.setString(5, session.fullName);
+                ps.setString(6, session.email);
+                ps.setString(7, f.getOrDefault("expiry_date", LocalDate.now().plusDays(15).toString()));
+                if (submission.attachment == null) {
+                    ps.setNull(8, Types.VARCHAR);
+                    ps.setNull(9, Types.LONGVARCHAR);
+                } else {
+                    ps.setString(8, submission.attachment.name);
+                    ps.setString(9, submission.attachment.dataUri);
+                }
+                ps.executeUpdate();
+            }
+        } catch (UploadException e) {
+            sendUploadError(ex, e.getMessage(), e.statusCode);
+            return;
         } catch (Exception e) {
             e.printStackTrace();
+            sendUploadError(ex, "The notice could not be published. Please try again.", 500);
+            return;
         }
-        redirect(ex, "/dashboard?role=" + enc(role) + "&name=" + enc(fullName));
+        redirect(ex, "/dashboard");
     }
 
     private static void handleDeleteNotice(HttpExchange ex) throws IOException {
-        Map<String, String> f = parseForm(ex);
-        String role = f.getOrDefault("role", "PROFESSOR");
-        String fullName = f.getOrDefault("name", "");
-        try (Connection conn = getConn();
-             PreparedStatement ps = conn.prepareStatement("DELETE FROM notices WHERE id=?")) {
-            ps.setInt(1, Integer.parseInt(f.getOrDefault("id", "0")));
-            ps.executeUpdate();
-        } catch (Exception e) {
-            e.printStackTrace();
+        UserSession session = getSession(ex);
+        if (session == null) {
+            sendUploadError(ex, "Please sign in before deleting a notice.", 401);
+            return;
         }
-        redirect(ex, "/dashboard?role=" + enc(role) + "&name=" + enc(fullName));
+        if (!"PROFESSOR".equals(session.role) && !"COORDINATOR".equals(session.role)) {
+            sendUploadError(ex, "You do not have permission to delete notices.", 403);
+            return;
+        }
+        Map<String, String> form = parseForm(ex);
+        int noticeId;
+        try {
+            noticeId = Integer.parseInt(form.getOrDefault("id", "0"));
+        } catch (NumberFormatException e) {
+            sendUploadError(ex, "The notice id is invalid.", 400);
+            return;
+        }
+        String sql = "COORDINATOR".equals(session.role)
+            ? "DELETE FROM notices WHERE id = ?"
+            : "DELETE FROM notices WHERE id = ? AND posted_by_email = ?";
+        try (Connection conn = getConn(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, noticeId);
+            if ("PROFESSOR".equals(session.role)) ps.setString(2, session.email);
+            if (ps.executeUpdate() == 0) {
+                sendUploadError(ex, "Notice not found or you do not own it.", 404);
+                return;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            sendUploadError(ex, "The notice could not be deleted. Please try again.", 500);
+            return;
+        }
+        redirect(ex, "/dashboard");
+    }
+
+    private static void handleComment(HttpExchange ex) throws IOException {
+        UserSession session = getSession(ex);
+        if (session == null) {
+            sendUploadError(ex, "Please sign in before commenting.", 401);
+            return;
+        }
+        Map<String, String> form = parseForm(ex);
+        int noticeId;
+        try {
+            noticeId = Integer.parseInt(form.getOrDefault("notice_id", "0"));
+        } catch (NumberFormatException e) {
+            sendUploadError(ex, "The notice id is invalid.", 400);
+            return;
+        }
+        String commentText = form.getOrDefault("comment_text", "").trim();
+        if (commentText.isEmpty() || commentText.length() > 2000) {
+            sendUploadError(ex, "Comment text must be between 1 and 2000 characters.", 400);
+            return;
+        }
+        String visibilitySql;
+        if ("STUDENT".equals(session.role)) {
+            visibilitySql = "SELECT id FROM notices WHERE id = ? AND expiry_date >= CURDATE()";
+        } else if ("COORDINATOR".equals(session.role)) {
+            visibilitySql = "SELECT id FROM notices WHERE id = ?";
+        } else {
+            visibilitySql = "SELECT id FROM notices WHERE id = ? AND posted_by_email = ?";
+        }
+        try (Connection conn = getConn();
+             PreparedStatement visible = conn.prepareStatement(visibilitySql)) {
+            visible.setInt(1, noticeId);
+            if ("PROFESSOR".equals(session.role)) visible.setString(2, session.email);
+            try (ResultSet rs = visible.executeQuery()) {
+                if (!rs.next()) {
+                    sendUploadError(ex, "That notice is not available for your account.", 404);
+                    return;
+                }
+            }
+            String commenterRole = "STUDENT".equals(session.role) ? session.rollNo : "Faculty";
+            try (PreparedStatement insert = conn.prepareStatement(
+                    "INSERT INTO notice_comments (notice_id, commenter_name, commenter_roll_or_role, comment_text) "
+                    + "VALUES (?, ?, ?, ?)")) {
+                insert.setInt(1, noticeId);
+                insert.setString(2, session.fullName);
+                insert.setString(3, commenterRole == null || commenterRole.isBlank() ? "Student" : commenterRole);
+                insert.setString(4, commentText);
+                insert.executeUpdate();
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            sendUploadError(ex, "Your comment could not be saved. Please try again.", 500);
+            return;
+        }
+        redirect(ex, "/dashboard");
+    }
+
+    private static void handleLogout(HttpExchange ex) throws IOException {
+        clearSession(ex);
+        redirect(ex, "/");
+    }
+
+    private static FormSubmission parseSubmission(HttpExchange ex) throws IOException, UploadException {
+        String contentType = ex.getRequestHeaders().getFirst("Content-Type");
+        if (contentType == null || !contentType.toLowerCase(Locale.ROOT).startsWith("multipart/form-data")) {
+            throw new UploadException("Please submit the notice using the provided form.", 400);
+        }
+        String boundary = null;
+        for (String parameter : contentType.split(";")) {
+            String trimmed = parameter.trim();
+            if (trimmed.toLowerCase(Locale.ROOT).startsWith("boundary=")) {
+                boundary = trimmed.substring("boundary=".length()).trim();
+                if (boundary.length() >= 2 && boundary.startsWith("\"") && boundary.endsWith("\"")) {
+                    boundary = boundary.substring(1, boundary.length() - 1);
+                }
+                break;
+            }
+        }
+        if (boundary == null || boundary.isEmpty()) {
+            throw new UploadException("The upload could not be read. Please try again.", 400);
+        }
+
+        byte[] body = readRequestBody(ex);
+        byte[] marker = ("--" + boundary).getBytes(StandardCharsets.ISO_8859_1);
+        byte[] separator = ("\r\n--" + boundary).getBytes(StandardCharsets.ISO_8859_1);
+        Map<String, String> fields = new HashMap<>();
+        Attachment attachment = null;
+        int cursor = indexOf(body, marker, 0);
+        if (cursor != 0) {
+            throw new UploadException("The upload could not be read. Please try again.", 400);
+        }
+        cursor += marker.length;
+
+        while (cursor < body.length) {
+            if (cursor + 1 < body.length && body[cursor] == '-' && body[cursor + 1] == '-') {
+                break;
+            }
+            if (cursor + 1 >= body.length || body[cursor] != '\r' || body[cursor + 1] != '\n') {
+                throw new UploadException("The upload could not be read. Please try again.", 400);
+            }
+            cursor += 2;
+            int headerEnd = indexOf(body, new byte[]{'\r', '\n', '\r', '\n'}, cursor);
+            if (headerEnd < 0) {
+                throw new UploadException("The upload could not be read. Please try again.", 400);
+            }
+            String headers = new String(body, cursor, headerEnd - cursor, StandardCharsets.ISO_8859_1);
+            int dataStart = headerEnd + 4;
+            int partEnd = indexOf(body, separator, dataStart);
+            if (partEnd < 0) {
+                throw new UploadException("The upload could not be read. Please try again.", 400);
+            }
+            String fieldName = dispositionParameter(headers, "name");
+            String filename = dispositionParameter(headers, "filename");
+            byte[] partData = Arrays.copyOfRange(body, dataStart, partEnd);
+            if ("attachment".equals(fieldName) && filename != null && !filename.isEmpty()) {
+                if (attachment != null) {
+                    throw new UploadException("Please attach only one file to a notice.", 400);
+                }
+                attachment = createAttachment(filename, partContentType(headers), partData);
+            } else if (fieldName != null && !"attachment".equals(fieldName)) {
+                fields.put(fieldName, new String(partData, StandardCharsets.UTF_8));
+            }
+            cursor = partEnd + separator.length;
+        }
+        return new FormSubmission(fields, attachment);
+    }
+
+    private static byte[] readRequestBody(HttpExchange ex) throws IOException, UploadException {
+        ByteArrayOutputStream body = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int total = 0;
+        int count;
+        while ((count = ex.getRequestBody().read(buffer)) != -1) {
+            total += count;
+            if (total > MAX_REQUEST_BYTES) {
+                throw new UploadException("Attachments must be 4 MB or smaller. Please choose a smaller file.", 413);
+            }
+            body.write(buffer, 0, count);
+        }
+        return body.toByteArray();
+    }
+
+    private static Attachment createAttachment(String originalName, String contentType, byte[] bytes) throws UploadException {
+        if (bytes.length > MAX_ATTACHMENT_BYTES) {
+            throw new UploadException("Attachments must be 4 MB or smaller. Please choose a smaller file.", 413);
+        }
+        String mimeType = contentType == null ? "" : contentType.trim().toLowerCase(Locale.ROOT);
+        if (!isSupportedFile(mimeType, bytes)) {
+            throw new UploadException("Choose a JPG, PNG, WEBP, or PDF file.", 415);
+        }
+        String filename = originalName.replace('\\', '/');
+        filename = filename.substring(filename.lastIndexOf('/') + 1).replaceAll("[\\p{Cntrl}]", "").trim();
+        if (filename.isEmpty()) {
+            filename = "attachment";
+        }
+        if (filename.length() > 255) {
+            throw new UploadException("The attachment filename must be 255 characters or fewer.", 400);
+        }
+        String dataUri = "data:" + mimeType + ";base64," + Base64.getEncoder().encodeToString(bytes);
+        return new Attachment(filename, dataUri);
+    }
+
+    private static boolean isSupportedFile(String mimeType, byte[] bytes) {
+        if ("image/jpeg".equals(mimeType)) {
+            return bytes.length >= 3 && (bytes[0] & 0xff) == 0xff && (bytes[1] & 0xff) == 0xd8 && (bytes[2] & 0xff) == 0xff;
+        }
+        if ("image/png".equals(mimeType)) {
+            byte[] signature = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10};
+            return startsWith(bytes, signature);
+        }
+        if ("image/webp".equals(mimeType)) {
+            return bytes.length >= 12 && asciiAt(bytes, 0, "RIFF") && asciiAt(bytes, 8, "WEBP");
+        }
+        if ("application/pdf".equals(mimeType)) {
+            return bytes.length >= 5 && asciiAt(bytes, 0, "%PDF-");
+        }
+        return false;
+    }
+
+    private static boolean startsWith(byte[] bytes, byte[] prefix) {
+        if (bytes.length < prefix.length) return false;
+        for (int i = 0; i < prefix.length; i++) {
+            if (bytes[i] != prefix[i]) return false;
+        }
+        return true;
+    }
+
+    private static boolean asciiAt(byte[] bytes, int offset, String value) {
+        if (bytes.length < offset + value.length()) return false;
+        for (int i = 0; i < value.length(); i++) {
+            if (bytes[offset + i] != (byte) value.charAt(i)) return false;
+        }
+        return true;
+    }
+
+    private static String partContentType(String headers) {
+        for (String line : headers.split("\r\n")) {
+            if (line.toLowerCase(Locale.ROOT).startsWith("content-type:")) {
+                return line.substring(line.indexOf(':') + 1).trim();
+            }
+        }
+        return "";
+    }
+
+    private static String dispositionParameter(String headers, String parameterName) {
+        Pattern pattern = Pattern.compile("(?:^|;)\\s*" + Pattern.quote(parameterName) + "=\"([^\"]*)\"", Pattern.CASE_INSENSITIVE);
+        for (String line : headers.split("\r\n")) {
+            if (line.toLowerCase(Locale.ROOT).startsWith("content-disposition:")) {
+                Matcher matcher = pattern.matcher(line.substring(line.indexOf(':') + 1));
+                if (matcher.find()) return matcher.group(1);
+            }
+        }
+        return null;
+    }
+
+    private static int indexOf(byte[] data, byte[] pattern, int start) {
+        outer:
+        for (int i = Math.max(0, start); i <= data.length - pattern.length; i++) {
+            for (int j = 0; j < pattern.length; j++) {
+                if (data[i + j] != pattern[j]) continue outer;
+            }
+            return i;
+        }
+        return -1;
+    }
+
+    private static String renderAttachment(String filename, String dataUri) {
+        if (dataUri == null || filename == null) return "";
+        String escapedFilename = esc(filename);
+        String escapedData = esc(dataUri);
+        if (dataUri.startsWith("data:image/png;base64,") || dataUri.startsWith("data:image/jpeg;base64,")
+                || dataUri.startsWith("data:image/webp;base64,")) {
+            return "<div class='attachment'><img src='" + escapedData + "' alt='Attachment: " + escapedFilename + "'>"
+                + "<a class='attachment-link' href='" + escapedData + "' target='_blank' rel='noopener'>View Full Image</a> "
+                + "<a class='attachment-link' href='" + escapedData + "' download='" + escapedFilename + "'>Download</a></div>";
+        }
+        if (dataUri.startsWith("data:application/pdf;base64,")) {
+            return "<div class='attachment'><iframe src='" + escapedData + "' title='PDF attachment: " + escapedFilename + "'></iframe>"
+                + "<a class='attachment-link' href='" + escapedData + "' download='" + escapedFilename + "'>Open / Download PDF ("
+                + escapedFilename + ")</a></div>";
+        }
+        return "";
+    }
+
+    private static void sendUploadError(HttpExchange ex, String message, int statusCode) throws IOException {
+        String html = "<!doctype html><html><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+            + "<title>Notice upload error</title></head><body style='font-family:system-ui,sans-serif;max-width:560px;margin:12vh auto;padding:24px;color:#0f172a'>"
+            + "<h1>Notice not published</h1><p>" + esc(message) + "</p><p><a href='javascript:history.back()'>Return to the notice form</a></p>"
+            + (statusCode == 413 ? "<script>alert('Attachments must be 4 MB or smaller. Please choose a smaller file.');</script>" : "")
+            + "</body></html>";
+        byte[] bytes = html.getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
+        ex.sendResponseHeaders(statusCode, bytes.length);
+        try (OutputStream os = ex.getResponseBody()) { os.write(bytes); }
+    }
+
+    private static final class FormSubmission {
+        final Map<String, String> fields;
+        final Attachment attachment;
+
+        FormSubmission(Map<String, String> fields, Attachment attachment) {
+            this.fields = fields;
+            this.attachment = attachment;
+        }
+    }
+
+    private static final class Attachment {
+        final String name;
+        final String dataUri;
+
+        Attachment(String name, String dataUri) {
+            this.name = name;
+            this.dataUri = dataUri;
+        }
+    }
+
+    private static final class UploadException extends Exception {
+        final int statusCode;
+
+        UploadException(String message, int statusCode) {
+            super(message);
+            this.statusCode = statusCode;
+        }
+    }
+
+    private static final class UserSession {
+        final String email;
+        final String fullName;
+        final String role;
+        final String rollNo;
+        volatile long lastAccess = System.currentTimeMillis();
+
+        UserSession(String email, String fullName, String role, String rollNo) {
+            this.email = email;
+            this.fullName = fullName;
+            this.role = role;
+            this.rollNo = rollNo;
+        }
     }
 
     private static Map<String, String> parseForm(HttpExchange ex) throws IOException {
@@ -279,11 +734,8 @@ public class WebPortalServer {
         ex.close();
     }
 
-    private static String enc(String s) {
-        return URLEncoder.encode(s == null ? "" : s, StandardCharsets.UTF_8);
-    }
-
     private static String esc(String s) {
-        return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+        return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace("\"", "&quot;").replace("'", "&#39;");
     }
 }

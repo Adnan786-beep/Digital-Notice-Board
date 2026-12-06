@@ -4,104 +4,150 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#173553">
-    <meta name="description" content="Public sample notice board for the GNIMS Digital Notice Board.">
+    <meta name="description" content="GNIMS Digital Notice Board for student and teacher announcements.">
     <title>GNIMS Digital Notice Board</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/app.css">
+    <script src="/app.js" defer></script>
   </head>
-  <body>
-    <header class="portal-screen portal-header">
-      <div>
-        <p class="section-label">GURU NANAK INSTITUTE OF MANAGEMENT STUDIES</p>
-        <h1>Digital Notice Board</h1>
-      </div>
-      <span class="role-label">Public view</span>
-    </header>
-    <main class="portal-screen">
-      <section class="welcome-bar" aria-labelledby="welcome-title">
+  <body class="login-page">
+    <main id="login-screen" class="login-layout" aria-labelledby="login-title">
+      <section class="login-card" aria-label="Student and teacher sign in">
+        <header class="login-heading">
+          <p class="section-label">GNIMS CAMPUS PORTAL</p>
+          <h1 id="login-title">Welcome back</h1>
+          <p>Please enter your details to continue.</p>
+        </header>
+
+        <form id="login-form">
+          <label for="role-selector">Select Portal Role</label>
+          <div class="role-select-wrap">
+            <svg class="role-select-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M5 21v-2a7 7 0 0 1 14 0v2"></path></svg>
+            <select id="role-selector" name="role" class="role-select">
+              <option value="STUDENT">Student (MCA)</option>
+              <option value="PROFESSOR">Teacher / Professor</option>
+              <option value="COORDINATOR">MCA Coordinator</option>
+            </select>
+          </div>
+          <label for="username">College email or username</label>
+          <input id="username" name="username" type="email" autocomplete="username" placeholder="name@gnims.com" required>
+
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+          <div class="login-help-row">
+            <button class="forgot-password" id="forgot-password" type="button" aria-haspopup="dialog" aria-controls="password-dialog">Forgot password?</button>
+          </div>
+
+          <p class="login-error" id="login-error" role="alert" hidden>Please enter your email or username and password.</p>
+          <button class="primary-button login-submit" id="login-submit" type="submit">Sign in as Student</button>
+        </form>
+        <aside class="demo-hint" aria-label="Demo account credentials">
+          <strong>Demo accounts</strong>
+          <span>Student: adnan.nagarwala@gnims.com / student123</span>
+          <span>Teachers: ifrah.teacher@gnims.com (Advanced Java), mansi@gnims.com (SPM), or lohita@gnims.com (Digital Marketing) / teacher123</span>
+          <span>Coordinator: ifrah.kampoo@gnims.com / admin123</span>
+        </aside>
+      </section>
+    </main>
+
+    <dialog class="password-dialog" id="password-dialog" aria-labelledby="password-dialog-title">
+      <p class="section-label">ACCOUNT HELP</p>
+      <h2 id="password-dialog-title">Forgot your password?</h2>
+      <p>Password reset is not available here. Please contact the GNIMS department office for account help.</p>
+      <form method="dialog"><button class="primary-button" type="submit">Close</button></form>
+    </dialog>
+
+    <main id="portal-screen" class="portal-screen" hidden>
+      <header class="portal-header">
+        <div>
+          <p class="section-label">GURU NANAK INSTITUTE OF MANAGEMENT STUDIES</p>
+          <h1>Digital Notice Board</h1>
+        </div>
+        <div class="account-area">
+          <span class="account-name" id="account-name"></span>
+          <span class="role-label" id="account-role"></span>
+          <button class="secondary-button" id="logout-button" type="button">Sign out</button>
+        </div>
+      </header>
+
+      <section class="welcome-bar">
         <div>
           <p class="section-label">CAMPUS UPDATES</p>
-          <h2 id="welcome-title">Notice board</h2>
-          <p>Browse sample announcements from the GNIMS community.</p>
+          <h2 id="welcome-title">Welcome</h2>
+          <p>Check the latest announcements from your campus.</p>
         </div>
         <div class="summary-counts">
-          <span><strong>4</strong> sample notices</span>
-          <span><strong>1</strong> urgent</span>
+          <span><strong id="active-count">0</strong> active notices</span>
+          <span><strong id="urgent-count">0</strong> important</span>
         </div>
       </section>
-      <p class="public-board-note" role="note">This public preview contains sample notices only. It is not connected to live MySQL data and does not support sign-in or posting.</p>
-      <div class="portal-grid public-board-grid">
+      <div id="coordinator-banner" class="coordinator-banner" hidden>MCA Coordinator — Viewing All Faculty Notices</div>
+
+      <div class="portal-grid">
         <section class="board-panel" aria-labelledby="board-title">
           <div class="panel-heading">
-            <div>
-              <h2 id="board-title">Latest notices</h2>
-              <p>Example announcements for preview</p>
+            <div><h2 id="board-title">Latest notices</h2><p>Notices shared with the GNIMS community</p></div>
+            <button class="primary-button" id="open-post-form" type="button" hidden>+ Post New Notice</button>
+          </div>
+
+          <div class="board-tools">
+            <label class="search-label" for="notice-search">Search notices</label>
+            <input id="notice-search" type="search" placeholder="Search by title or keyword">
+            <div class="filter-row" role="group" aria-label="Filter notices">
+              <button class="filter-button is-selected" type="button" data-filter="All" aria-pressed="true">All</button>
+              <button class="filter-button" type="button" data-filter="Academic" aria-pressed="false">Academic</button>
+              <button class="filter-button" type="button" data-filter="Assignment" aria-pressed="false">Assignment</button>
+              <button class="filter-button" type="button" data-filter="Exams" aria-pressed="false">Exams</button>
+              <button class="filter-button" type="button" data-filter="Events" aria-pressed="false">Events</button>
+              <button class="filter-button" type="button" data-filter="Placement" aria-pressed="false">Placement</button>
+              <button class="filter-button" type="button" data-filter="Urgent" aria-pressed="false">Urgent</button>
             </div>
           </div>
-          <div class="notice-list">
-            <article class="notice-card is-urgent">
-              <div class="notice-meta">
-                <span class="category-tag">Exams</span>
-                <span class="priority-tag">Urgent</span>
-                <span class="posted-time">Today</span>
-              </div>
-              <h3>End-semester examination timetable</h3>
-              <p class="notice-description">The end-semester timetable is available from your department office. Please check your subject, date and reporting time.</p>
-              <footer class="notice-footer">
-                <span>Posted by</span><strong class="notice-author">Prof. Ifrah Kampoo</strong>
-                <span class="subject-tag">Advanced Java</span>
-                <span class="notice-expiry">Valid till 20 Jan 2027</span>
-              </footer>
-            </article>
-            <article class="notice-card">
-              <div class="notice-meta">
-                <span class="category-tag">Academic</span>
-                <span class="priority-tag is-normal">Normal</span>
-                <span class="posted-time">Yesterday</span>
-              </div>
-              <h3>Management case study presentations</h3>
-              <p class="notice-description">Final-year groups should submit their presentation decks to the course coordinator by Friday. Presentation slots will be shared in class.</p>
-              <footer class="notice-footer">
-                <span>Posted by</span><strong class="notice-author">Prof. Mansi</strong>
-                <span class="subject-tag">Software Project Management (SPM)</span>
-                <span class="notice-expiry">Valid till 15 Dec 2026</span>
-              </footer>
-            </article>
-            <article class="notice-card">
-              <div class="notice-meta">
-                <span class="category-tag">Events</span>
-                <span class="priority-tag is-normal">Normal</span>
-                <span class="posted-time">2 days ago</span>
-              </div>
-              <h3>GNIMS Winter Social</h3>
-              <p class="notice-description">Join friends for an evening of music, food and activities. Open to students and faculty.</p>
-              <footer class="notice-footer">
-                <span>Posted by</span><strong class="notice-author">Student Council</strong>
-                <span class="notice-expiry">Valid till 18 Dec 2026</span>
-              </footer>
-            </article>
-            <article class="notice-card">
-              <div class="notice-meta">
-                <span class="category-tag">Placement</span>
-                <span class="priority-tag is-normal">Normal</span>
-                <span class="posted-time">3 days ago</span>
-              </div>
-              <h3>Resume and interview preparation workshop</h3>
-              <p class="notice-description">The placement cell is hosting a practical session on interview preparation. Contact your class coordinator for registration details.</p>
-              <footer class="notice-footer">
-                <span>Posted by</span><strong class="notice-author">GNIMS Placement Cell</strong>
-                <span class="notice-expiry">Valid till 19 Dec 2026</span>
-              </footer>
-            </article>
+
+          <div id="notice-list" class="notice-list" aria-live="polite"></div>
+          <div id="empty-state" class="empty-state" hidden>
+            <h3>No notices found</h3>
+            <p>Try changing your search or filter.</p>
           </div>
         </section>
+
+        <aside class="events-panel" aria-labelledby="events-title">
+          <h2 id="events-title">Upcoming events</h2>
+          <p class="events-intro">Dates to keep in mind</p>
+          <article class="event-item"><time datetime="2026-12-18"><strong>18</strong><span>DEC</span></time><div><h3>GNIMS Winter Social</h3><p>Campus courtyard · 3:30 PM</p></div></article>
+          <article class="event-item"><time datetime="2026-12-22"><strong>22</strong><span>DEC</span></time><div><h3>Alumni Connect</h3><p>Seminar hall · 11:00 AM</p></div></article>
+          <article class="event-item"><time datetime="2027-01-07"><strong>07</strong><span>JAN</span></time><div><h3>Spring term begins</h3><p>Check your department schedule</p></div></article>
+          <div class="contact-note"><strong>Need help?</strong><p>Contact your department office for official information.</p></div>
+        </aside>
       </div>
     </main>
+
+    <dialog class="post-dialog" id="post-dialog" aria-labelledby="post-dialog-title">
+      <form class="post-form" id="post-form">
+        <button class="dialog-close" id="close-post" type="button" aria-label="Close">×</button>
+        <p class="section-label">CAMPUS ANNOUNCEMENT</p>
+        <h2 id="post-dialog-title">Publish New Notice</h2>
+        <label for="notice-title">Notice Title</label>
+        <input id="notice-title" name="title" maxlength="90" placeholder="Notice title" required>
+        <div class="form-row">
+          <div><label for="notice-category">Category</label><select id="notice-category" name="category"><option>Exams</option><option>Academic</option><option>Assignment</option><option>Events</option><option>Placement</option></select></div>
+          <div><label for="notice-priority">Priority</label><select id="notice-priority" name="priority"><option>Normal</option><option>Urgent</option></select></div>
+          <div><label for="notice-expiry">Valid Till / Expiry Date</label><input id="notice-expiry" name="expiry" type="date" required></div>
+        </div>
+        <label for="notice-description">Description</label>
+        <textarea id="notice-description" name="description" rows="4" maxlength="500" placeholder="Write the notice details" required></textarea>
+        <label for="notice-attachment">Paper Notice Attachment (JPG, PNG, WEBP, or PDF; maximum 4 MB)</label>
+        <input id="notice-attachment" name="attachment" type="file" accept="image/png, image/jpeg, image/webp, application/pdf">
+        <div class="form-actions"><button class="secondary-button" id="cancel-post" type="button">Cancel</button><button class="primary-button" type="submit">Publish notice</button></div>
+      </form>
+    </dialog>
+
     <footer class="site-footer">
       <span>GNIMS · Digital Notice Board</span>
-      <span>Sample preview · Not live data</span>
+      <span>Guru Nanak Institute of Management Studies · Mumbai</span>
     </footer>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </body>
 </html>

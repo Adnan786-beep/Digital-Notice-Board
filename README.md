@@ -4,7 +4,7 @@ A GNIMS campus notice board with student, teacher, and coordinator sign-in, sear
 
 Teachers can attach JPG, PNG, WEBP, or PDF files up to 4 MB to a notice. The Java/MySQL portal stores attachment Data URIs and filenames in the `notices` table; its startup schema setup adds the nullable columns to existing databases. The static browser demo stores its attachments in that browser's IndexedDB, separately from its local notice metadata.
 
-The database-backed Java portal seeds GNIMS accounts for `adnan.nagarwala@gnims.com` (student), `ifrah.kampoo@gnims.com` (MCA coordinator), `mansi@gnims.com`, and `lohita@gnims.com` (teachers). Its startup migration adds student roll numbers, faculty ownership, and cascading notice comments. Professor views/actions are limited to their own notices; students see active notices; coordinators can review/manage all notices. Seed passwords are demo credentials and must be replaced before production use.
+The database-backed Java portal seeds these GNIMS accounts: `adnan.nagarwala@gnims.com` (student), `ifrah.teacher@gnims.com` (Advanced Java), `mansi@gnims.com` (Software Project Management), `lohita@gnims.com` (Digital Marketing), and `ifrah.kampoo@gnims.com` (MCA coordinator). The startup migration adds nullable user and notice subjects, student roll numbers, faculty ownership, and cascading notice comments. Teachers and coordinators publish through a modal form; subject badges appear on notices. Professor views/actions are limited to their own notices; students see active notices; coordinators can review/manage all notices. Seed passwords are demo credentials and must be replaced before production use.
 
 ## Run locally
 

@@ -8,7 +8,7 @@ import java.sql.SQLException;
 public class LoginFrame extends JFrame {
     private JTextField txtUsername;
     private JPasswordField txtPassword;
-    private JToggleButton btnStudentRole, btnProfRole, btnCoordinatorRole;
+    private JComboBox<RoleOption> cmbRole;
     private NoticeDAO noticeDAO = new NoticeDAO();
 
     public LoginFrame() {
@@ -70,28 +70,20 @@ public class LoginFrame extends JFrame {
         subLbl.setForeground(new Color(100, 116, 139));
         subLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // Role Selector Toggle Pills
-        JPanel rolePanel = new JPanel(new GridLayout(1, 3, 6, 0));
-        rolePanel.setOpaque(false);
-        rolePanel.setMaximumSize(new Dimension(330, 40));
-        rolePanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        btnStudentRole = createRoleToggle("Student", true);
-        btnProfRole = createRoleToggle("Teacher", false);
-        btnCoordinatorRole = createRoleToggle("Coordinator", false);
-
-        ButtonGroup roleGroup = new ButtonGroup();
-        roleGroup.add(btnStudentRole);
-        roleGroup.add(btnProfRole);
-        roleGroup.add(btnCoordinatorRole);
-
-        btnStudentRole.addActionListener(e -> updateRoleStyles());
-        btnProfRole.addActionListener(e -> updateRoleStyles());
-        btnCoordinatorRole.addActionListener(e -> updateRoleStyles());
-
-        rolePanel.add(btnStudentRole);
-        rolePanel.add(btnProfRole);
-        rolePanel.add(btnCoordinatorRole);
+        JLabel lblRole = createFieldLabel("Select Portal Role");
+        cmbRole = new JComboBox<>(new RoleOption[]{
+            new RoleOption("Student (MCA)", "STUDENT"),
+            new RoleOption("Teacher / Professor", "PROFESSOR"),
+            new RoleOption("MCA Coordinator", "COORDINATOR")
+        });
+        cmbRole.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        cmbRole.setBackground(Color.WHITE);
+        cmbRole.setMaximumSize(new Dimension(340, 38));
+        cmbRole.setAlignmentX(Component.LEFT_ALIGNMENT);
+        cmbRole.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(203, 213, 225), 1, true),
+            new EmptyBorder(4, 8, 4, 8)
+        ));
 
         // Username Input
         JLabel lblUser = createFieldLabel("College Email / Username");
@@ -117,8 +109,10 @@ public class LoginFrame extends JFrame {
         loginCard.add(Box.createVerticalStrut(4));
         loginCard.add(subLbl);
         loginCard.add(Box.createVerticalStrut(20));
-        loginCard.add(rolePanel);
-        loginCard.add(Box.createVerticalStrut(20));
+        loginCard.add(lblRole);
+        loginCard.add(Box.createVerticalStrut(6));
+        loginCard.add(cmbRole);
+        loginCard.add(Box.createVerticalStrut(14));
         loginCard.add(lblUser);
         loginCard.add(Box.createVerticalStrut(6));
         loginCard.add(txtUsername);
@@ -139,8 +133,7 @@ public class LoginFrame extends JFrame {
     private void handleLogin() {
         String user = txtUsername.getText().trim();
         String pass = new String(txtPassword.getPassword()).trim();
-        String role = btnCoordinatorRole.isSelected() ? "COORDINATOR"
-            : btnProfRole.isSelected() ? "PROFESSOR" : "STUDENT";
+        String role = ((RoleOption) cmbRole.getSelectedItem()).role;
 
         if (user.isEmpty() || pass.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Please enter both username and password.", "Validation", JOptionPane.WARNING_MESSAGE);
@@ -152,7 +145,7 @@ public class LoginFrame extends JFrame {
             if (userData != null) {
                 dispose();
                 boolean coordinator = "COORDINATOR".equals(userData[1]);
-                new MainDashboard(user, userData[0], !"STUDENT".equals(userData[1]), coordinator).setVisible(true);
+                new MainDashboard(user, userData[0], !"STUDENT".equals(userData[1]), coordinator, userData[2]).setVisible(true);
             } else {
                 JOptionPane.showMessageDialog(this, "Invalid credentials for selected role (" + role + ").", "Login Failed", JOptionPane.ERROR_MESSAGE);
             }
@@ -165,22 +158,17 @@ public class LoginFrame extends JFrame {
         }
     }
 
-    private JToggleButton createRoleToggle(String text, boolean selected) {
-        JToggleButton btn = new JToggleButton(text, selected);
-        btn.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        btn.setFocusPainted(false);
-        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btn.setBorder(BorderFactory.createLineBorder(new Color(203, 213, 225), 1, true));
-        return btn;
-    }
+    private static final class RoleOption {
+        final String label;
+        final String role;
 
-    private void updateRoleStyles() {
-        for (JToggleButton button : new JToggleButton[]{btnStudentRole, btnProfRole, btnCoordinatorRole}) {
-            if (button == null) continue;
-            boolean selected = button.isSelected();
-            button.setBackground(selected ? new Color(37, 99, 235) : new Color(241, 245, 249));
-            button.setForeground(selected ? Color.WHITE : new Color(71, 85, 105));
+        RoleOption(String label, String role) {
+            this.label = label;
+            this.role = role;
         }
+
+        @Override
+        public String toString() { return label; }
     }
 
     private JLabel createFieldLabel(String text) {
@@ -211,7 +199,6 @@ public class LoginFrame extends JFrame {
         try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); } catch (Exception ignored) {}
         SwingUtilities.invokeLater(() -> {
             LoginFrame frame = new LoginFrame();
-            frame.updateRoleStyles();
             frame.setVisible(true);
         });
     }

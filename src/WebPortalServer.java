@@ -58,14 +58,14 @@ public class WebPortalServer {
 
             try (Connection conn = getConn();
                  PreparedStatement ps = conn.prepareStatement(
-                     "SELECT username, full_name, role, roll_no FROM users WHERE LOWER(username)=LOWER(?) AND password=? AND role=?")) {
+                         "SELECT username, full_name, role, roll_no, subject FROM users WHERE LOWER(username)=LOWER(?) AND password=? AND role=?")) {
                 ps.setString(1, email);
                 ps.setString(2, password);
                 ps.setString(3, selectedRole);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
                         UserSession session = new UserSession(rs.getString("username"), rs.getString("full_name"),
-                            rs.getString("role"), rs.getString("roll_no"));
+                            rs.getString("role"), rs.getString("roll_no"), rs.getString("subject"));
                         setSessionCookie(ex, createSession(session));
                         redirect(ex, "/dashboard");
                         return;
@@ -91,9 +91,10 @@ public class WebPortalServer {
               .card{width:100%;max-width:450px;border:1px solid #e2e8f0;border-radius:14px;padding:36px;box-shadow:0 10px 25px rgba(0,0,0,.04)}
               h2{font-size:26px;color:#0f172a;margin-bottom:6px}
               .sub{color:#64748b;font-size:14px;margin-bottom:22px}
-              .roles{display:flex;gap:8px;margin-bottom:18px}
-              .roles label{flex:1;text-align:center;padding:10px 5px;border:1px solid #cbd5e1;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px}
-              .roles input{margin-right:4px}
+              .role-select{display:block;width:100%;margin-bottom:18px;padding:11px 40px 11px 42px;border:1px solid #cbd5e1;border-radius:9px;background-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364758b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;font-size:14px;color:#0f172a;appearance:none}
+              .role-select:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 3px #3b82f633}
+              .role-wrap{position:relative}
+              .role-wrap svg{position:absolute;left:13px;top:11px;color:#64748b}
               label.lbl{display:block;font-size:13px;font-weight:600;color:#334155;margin:14px 0 6px}
               input[type=email],input[type=password]{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
               button{width:100%;margin-top:22px;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer}
@@ -110,10 +111,13 @@ public class WebPortalServer {
             <div class='right'><form class='card' method='POST' action='/'>
               <h2>Welcome Back</h2><p class='sub'>Sign in using your college-issued credentials</p>
               """ + error + """
-              <div class='roles'>
-                <label><input type='radio' name='role' value='STUDENT' checked>Student</label>
-                <label><input type='radio' name='role' value='PROFESSOR'>Teacher</label>
-                <label><input type='radio' name='role' value='COORDINATOR'>Coordinator</label>
+              <label class='lbl' for='role'>Select Portal Role</label>
+              <div class='role-wrap'><svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' aria-hidden='true'><circle cx='12' cy='8' r='4'></circle><path d='M5 21v-2a7 7 0 0 1 14 0v2'></path></svg>
+                <select class='role-select' id='role' name='role'>
+                  <option value='STUDENT'>Student (MCA)</option>
+                  <option value='PROFESSOR'>Teacher / Professor</option>
+                  <option value='COORDINATOR'>MCA Coordinator</option>
+                </select>
               </div>
               <label class='lbl'>College Email</label>
               <input type='email' name='email' placeholder='name@gnims.com' required>
@@ -122,7 +126,7 @@ public class WebPortalServer {
               <button type='submit'>Sign In to Portal</button>
               <div class='hint'><strong>Demo accounts</strong><br>
                 Student: adnan.nagarwala@gnims.com / student123<br>
-                Teacher: mansi@gnims.com or lohita@gnims.com / teacher123<br>
+                Teachers: ifrah.teacher@gnims.com (Advanced Java), mansi@gnims.com (SPM), or lohita@gnims.com (Digital Marketing) / teacher123<br>
                 Coordinator: ifrah.kampoo@gnims.com / admin123
               </div>
             </form></div></body></html>
@@ -198,6 +202,7 @@ public class WebPortalServer {
                     String priority = rs.getString("priority");
                     String desc = rs.getString("description");
                     String postedBy = rs.getString("posted_by");
+                    String subject = rs.getString("subject");
                     String expiry = rs.getString("expiry_date");
                     String attachment = renderAttachment(rs.getString("attachment_name"), rs.getString("attachment_data"));
                     String priBadge = "Urgent".equalsIgnoreCase(priority)
@@ -218,7 +223,9 @@ public class WebPortalServer {
                         .append("<h3>").append(esc(title)).append("</h3>")
                         .append("<p>").append(esc(desc)).append("</p>")
                         .append(attachment)
-                        .append("<div class='by'>Posted by: ").append(esc(postedBy)).append("</div>")
+                        .append("<div class='by'>Posted by: ").append(esc(postedBy))
+                        .append(subject == null || subject.isBlank() ? "" : " <span class='subject-tag'>" + esc(subject) + "</span>")
+                        .append("</div>")
                         .append(comments)
                         .append("</div>");
                 }
@@ -228,21 +235,25 @@ public class WebPortalServer {
         }
 
         String defaultExpiry = LocalDate.now().plusDays(15).toString();
-        String adminForm = isProfessor ? """
-            <form class='postbox' method='POST' action='/add' enctype='multipart/form-data' onsubmit='return validateAttachment(this)'>
-              <h3>Publish New Notice</h3>
-              <div class='row'>
-                <input type='text' name='title' placeholder='Notice Title' required>
-                <select name='category'><option>Exams</option><option>Academic</option><option>Events</option><option>Placement</option></select>
-                <select name='priority'><option>Urgent</option><option>Normal</option></select>
-                <input type='date' name='expiry_date' value='""" + defaultExpiry + "' required>" + """
-              </div>
-              <textarea name='description' rows='3' placeholder='Write notice details...' required></textarea>
-              <label class='file-label'>Optional attachment (JPG, PNG, WEBP, or PDF; maximum 4 MB)
-                <input type='file' name='attachment' accept='image/png, image/jpeg, image/webp, application/pdf'>
-              </label>
-              <button type='submit'>Post Notice to Board</button>
-            </form>
+        String adminForm = isProfessor || isCoordinator ? """
+            <button class='post-trigger' type='button' onclick="document.getElementById('post-notice-modal').showModal()">+ Post New Notice</button>
+            <dialog class='post-modal' id='post-notice-modal'>
+              <form class='postbox' method='POST' action='/add' enctype='multipart/form-data' onsubmit='return validateAttachment(this)'>
+                <button class='modal-close' type='button' aria-label='Close' onclick='closeNoticeModal()'>×</button>
+                <h3>Publish New Notice</h3>
+                <div class='row'>
+                  <input type='text' name='title' placeholder='Notice Title' required>
+                  <select name='category'><option>Exams</option><option>Academic</option><option>Assignment</option><option>Events</option><option>Placement</option></select>
+                  <select name='priority'><option>Urgent</option><option>Normal</option></select>
+                  <input type='date' name='expiry_date' value='""" + defaultExpiry + "' required>" + """
+                </div>
+                <textarea name='description' rows='3' placeholder='Write notice details...' required></textarea>
+                <label class='file-label'>Paper Notice Attachment (JPG, PNG, WEBP, or PDF; maximum 4 MB)
+                  <input type='file' name='attachment' accept='image/png, image/jpeg, image/webp, application/pdf'>
+                </label>
+                <div class='modal-actions'><button type='button' class='cancel-modal' onclick='closeNoticeModal()'>Cancel</button><button type='submit'>Publish Notice</button></div>
+              </form>
+            </dialog>
             """ : "";
 
         String html = """
@@ -255,6 +266,20 @@ public class WebPortalServer {
               header a{color:#93c5fd;text-decoration:none;font-size:14px;font-weight:600}
               .wrap{max-width:920px;margin:28px auto;padding:0 16px}
               .postbox,.notice{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:22px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.03)}
+              .post-trigger{display:block;width:auto;margin:0 0 18px auto;padding:10px 16px}
+              .post-modal{width:min(720px,calc(100% - 28px));max-height:90vh;overflow:auto;border:0;border-radius:14px;padding:0;background:transparent}
+              .post-modal[open]{animation:modal-in .18s ease-out}
+              .post-modal.closing{animation:modal-out .14s ease-in forwards}
+              .post-modal::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
+              .post-modal .postbox{position:relative;margin:0;padding:28px;box-shadow:0 24px 70px rgba(15,23,42,.24)}
+              .modal-close{position:absolute;right:13px;top:10px;width:34px;margin:0;padding:0;background:transparent;color:#64748b;font-size:26px}
+              .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
+              .modal-actions button{width:auto;margin:0}
+              .cancel-modal{background:#e2e8f0;color:#334155}
+              .cancel-modal:hover{background:#cbd5e1}
+              .subject-tag{display:inline-block;margin-left:7px;padding:3px 8px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-size:11px}
+              @keyframes modal-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+              @keyframes modal-out{to{opacity:0;transform:translateY(7px) scale(.98)}}
               .row{display:flex;gap:10px;margin:12px 0;flex-wrap:wrap}
               input,select,textarea{padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
               input[type=text]{flex:2;min-width:200px}
@@ -295,7 +320,7 @@ public class WebPortalServer {
             + "<div class='wrap'>" + (isCoordinator
                 ? "<div class='coordinator-banner'>MCA Coordinator — Viewing All Faculty Notices</div>" : "")
             + adminForm + (rows.length() == 0 ? "<div class='notice'>No active notices posted yet.</div>" : rows)
-            + "</div><script>function validateAttachment(form){const file=form.elements.attachment.files[0];if(file&&file.size>" + MAX_ATTACHMENT_BYTES
+            + "</div><script>function closeNoticeModal(){const dialog=document.getElementById('post-notice-modal');if(!dialog||!dialog.open||dialog.classList.contains('closing'))return;dialog.classList.add('closing');setTimeout(()=>{if(dialog.open)dialog.close();dialog.classList.remove('closing');},140);}const noticeDialog=document.getElementById('post-notice-modal');if(noticeDialog){noticeDialog.addEventListener('cancel',event=>{event.preventDefault();closeNoticeModal();});noticeDialog.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();closeNoticeModal();}});}function validateAttachment(form){const file=form.elements.attachment.files[0];if(file&&file.size>" + MAX_ATTACHMENT_BYTES
             + "){alert('Attachments must be 4 MB or smaller. Please choose another file.');form.elements.attachment.value='';return false;}return true;}</script></body></html>";
         sendHtml(ex, html);
     }
@@ -333,8 +358,8 @@ public class WebPortalServer {
             sendUploadError(ex, "Please sign in before publishing a notice.", 401);
             return;
         }
-        if (!"PROFESSOR".equals(session.role)) {
-            sendUploadError(ex, "Only teachers can publish notices.", 403);
+        if (!"PROFESSOR".equals(session.role) && !"COORDINATOR".equals(session.role)) {
+            sendUploadError(ex, "Only teachers or the coordinator can publish notices.", 403);
             return;
         }
         try {
@@ -342,21 +367,23 @@ public class WebPortalServer {
             Map<String, String> f = submission.fields;
             try (Connection conn = getConn();
                  PreparedStatement ps = conn.prepareStatement(
-                     "INSERT INTO notices (title, description, category, priority, posted_by, posted_by_email, expiry_date, attachment_name, attachment_data) "
-                     + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                     "INSERT INTO notices (title, description, category, priority, posted_by, posted_by_email, subject, expiry_date, attachment_name, attachment_data) "
+                     + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
                 ps.setString(1, f.getOrDefault("title", ""));
                 ps.setString(2, f.getOrDefault("description", ""));
                 ps.setString(3, f.getOrDefault("category", "Academic"));
                 ps.setString(4, f.getOrDefault("priority", "Normal"));
                 ps.setString(5, session.fullName);
                 ps.setString(6, session.email);
-                ps.setString(7, f.getOrDefault("expiry_date", LocalDate.now().plusDays(15).toString()));
+                if (session.subject == null) ps.setNull(7, Types.VARCHAR);
+                else ps.setString(7, session.subject);
+                ps.setString(8, f.getOrDefault("expiry_date", LocalDate.now().plusDays(15).toString()));
                 if (submission.attachment == null) {
-                    ps.setNull(8, Types.VARCHAR);
-                    ps.setNull(9, Types.LONGVARCHAR);
+                    ps.setNull(9, Types.VARCHAR);
+                    ps.setNull(10, Types.LONGVARCHAR);
                 } else {
-                    ps.setString(8, submission.attachment.name);
-                    ps.setString(9, submission.attachment.dataUri);
+                    ps.setString(9, submission.attachment.name);
+                    ps.setString(10, submission.attachment.dataUri);
                 }
                 ps.executeUpdate();
             }
@@ -695,13 +722,15 @@ public class WebPortalServer {
         final String fullName;
         final String role;
         final String rollNo;
+        final String subject;
         volatile long lastAccess = System.currentTimeMillis();
 
-        UserSession(String email, String fullName, String role, String rollNo) {
+        UserSession(String email, String fullName, String role, String rollNo, String subject) {
             this.email = email;
             this.fullName = fullName;
             this.role = role;
             this.rollNo = rollNo;
+            this.subject = subject;
         }
     }
 

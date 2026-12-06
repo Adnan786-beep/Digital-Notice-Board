@@ -26,13 +26,16 @@
           <p>Please enter your details to continue.</p>
         </header>
 
-        <div class="role-options" role="group" aria-label="Choose account type">
-          <button class="role-option is-selected" type="button" data-role="STUDENT" aria-pressed="true">Student</button>
-          <button class="role-option" type="button" data-role="PROFESSOR" aria-pressed="false">Teacher</button>
-          <button class="role-option" type="button" data-role="COORDINATOR" aria-pressed="false">Coordinator</button>
-        </div>
-
         <form id="login-form">
+          <label for="role-selector">Select Portal Role</label>
+          <div class="role-select-wrap">
+            <svg class="role-select-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M5 21v-2a7 7 0 0 1 14 0v2"></path></svg>
+            <select id="role-selector" name="role" class="role-select">
+              <option value="STUDENT">Student (MCA)</option>
+              <option value="PROFESSOR">Teacher / Professor</option>
+              <option value="COORDINATOR">MCA Coordinator</option>
+            </select>
+          </div>
           <label for="username">College email or username</label>
           <input id="username" name="username" type="email" autocomplete="username" placeholder="name@gnims.com" required>
 
@@ -48,7 +51,7 @@
         <aside class="demo-hint" aria-label="Demo account credentials">
           <strong>Demo accounts</strong>
           <span>Student: adnan.nagarwala@gnims.com / student123</span>
-          <span>Teacher: mansi@gnims.com or lohita@gnims.com / teacher123</span>
+          <span>Teachers: ifrah.teacher@gnims.com (Advanced Java), mansi@gnims.com (SPM), or lohita@gnims.com (Digital Marketing) / teacher123</span>
           <span>Coordinator: ifrah.kampoo@gnims.com / admin123</span>
         </aside>
       </section>
@@ -91,34 +94,19 @@
         <section class="board-panel" aria-labelledby="board-title">
           <div class="panel-heading">
             <div><h2 id="board-title">Latest notices</h2><p>Notices shared with the GNIMS community</p></div>
-            <button class="primary-button" id="open-post-form" type="button" hidden>+ Post a notice</button>
+            <button class="primary-button" id="open-post-form" type="button" hidden>+ Post New Notice</button>
           </div>
-
-          <form class="post-form" id="post-form" hidden>
-            <h3>New notice</h3>
-            <label for="notice-title">Title</label>
-            <input id="notice-title" name="title" maxlength="90" placeholder="Notice title" required>
-            <div class="form-row">
-              <div><label for="notice-category">Category</label><select id="notice-category" name="category"><option>Academics</option><option>Exams</option><option>Events</option><option>Placements</option></select></div>
-              <div><label for="notice-priority">Priority</label><select id="notice-priority" name="priority"><option>Normal</option><option>Urgent</option></select></div>
-              <div><label for="notice-expiry">Expiry date</label><input id="notice-expiry" name="expiry" type="date" required></div>
-            </div>
-            <label for="notice-description">Details</label>
-            <textarea id="notice-description" name="description" rows="3" maxlength="500" placeholder="Write the notice details" required></textarea>
-            <label for="notice-attachment">Optional attachment (JPG, PNG, WEBP, or PDF; maximum 4 MB)</label>
-            <input id="notice-attachment" name="attachment" type="file" accept="image/png, image/jpeg, image/webp, application/pdf">
-            <div class="form-actions"><button class="secondary-button" id="cancel-post" type="button">Cancel</button><button class="primary-button" type="submit">Publish notice</button></div>
-          </form>
 
           <div class="board-tools">
             <label class="search-label" for="notice-search">Search notices</label>
             <input id="notice-search" type="search" placeholder="Search by title or keyword">
             <div class="filter-row" role="group" aria-label="Filter notices">
               <button class="filter-button is-selected" type="button" data-filter="All" aria-pressed="true">All</button>
-              <button class="filter-button" type="button" data-filter="Academics" aria-pressed="false">Academics</button>
+              <button class="filter-button" type="button" data-filter="Academic" aria-pressed="false">Academic</button>
+              <button class="filter-button" type="button" data-filter="Assignment" aria-pressed="false">Assignment</button>
               <button class="filter-button" type="button" data-filter="Exams" aria-pressed="false">Exams</button>
               <button class="filter-button" type="button" data-filter="Events" aria-pressed="false">Events</button>
-              <button class="filter-button" type="button" data-filter="Placements" aria-pressed="false">Placements</button>
+              <button class="filter-button" type="button" data-filter="Placement" aria-pressed="false">Placement</button>
               <button class="filter-button" type="button" data-filter="Urgent" aria-pressed="false">Urgent</button>
             </div>
           </div>
@@ -141,6 +129,26 @@
         </aside>
       </div>
     </main>
+
+    <dialog class="post-dialog" id="post-dialog" aria-labelledby="post-dialog-title">
+      <form class="post-form" id="post-form">
+        <button class="dialog-close" id="close-post" type="button" aria-label="Close">×</button>
+        <p class="section-label">CAMPUS ANNOUNCEMENT</p>
+        <h2 id="post-dialog-title">Publish New Notice</h2>
+        <label for="notice-title">Notice Title</label>
+        <input id="notice-title" name="title" maxlength="90" placeholder="Notice title" required>
+        <div class="form-row">
+          <div><label for="notice-category">Category</label><select id="notice-category" name="category"><option>Exams</option><option>Academic</option><option>Assignment</option><option>Events</option><option>Placement</option></select></div>
+          <div><label for="notice-priority">Priority</label><select id="notice-priority" name="priority"><option>Normal</option><option>Urgent</option></select></div>
+          <div><label for="notice-expiry">Valid Till / Expiry Date</label><input id="notice-expiry" name="expiry" type="date" required></div>
+        </div>
+        <label for="notice-description">Description</label>
+        <textarea id="notice-description" name="description" rows="4" maxlength="500" placeholder="Write the notice details" required></textarea>
+        <label for="notice-attachment">Paper Notice Attachment (JPG, PNG, WEBP, or PDF; maximum 4 MB)</label>
+        <input id="notice-attachment" name="attachment" type="file" accept="image/png, image/jpeg, image/webp, application/pdf">
+        <div class="form-actions"><button class="secondary-button" id="cancel-post" type="button">Cancel</button><button class="primary-button" type="submit">Publish notice</button></div>
+      </form>
+    </dialog>
 
     <footer class="site-footer">
       <span>GNIMS · Digital Notice Board</span>

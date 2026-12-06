@@ -60,11 +60,16 @@ public class MainDashboard extends JFrame {
     }
 
     public MainDashboard(String username, String fullName, boolean isProfessor, boolean isCoordinator) {
+        this(username, fullName, isProfessor, isCoordinator, null);
+    }
+
+    public MainDashboard(String username, String fullName, boolean isProfessor, boolean isCoordinator, String subject) {
         this.currentUsername = username;
         this.currentUserName = fullName;
         this.isProfessor = isProfessor;
         this.isCoordinator = isCoordinator;
-        this.professorSubject = resolveProfessorSubject(username, fullName);
+        this.professorSubject = subject == null || subject.isBlank()
+            ? resolveProfessorSubject(username, fullName) : subject;
 
         setTitle("GNIMS Digital Notice Board - " + (isCoordinator ? "MCA Coordinator Portal" : isProfessor ? "Professor Admin Portal" : "Student Portal"));
         setSize(1210, 745);
@@ -115,17 +120,15 @@ public class MainDashboard extends JFrame {
 
     private String resolveProfessorSubject(String username, String fullName) {
         if (!isProfessor) return "";
+        if (isCoordinator) return "MCA Coordinator";
         String key = (username + " " + fullName).toLowerCase();
         if (key.contains("ifrah")) return "Advanced Java";
-        if (key.contains("mansi")) return "Software Project Management";
+        if (key.contains("mansi")) return "Software Project Management (SPM)";
         if (key.contains("lohita")) return "Digital Marketing";
         return "Faculty";
     }
 
     private String getFormattedAuthorWithSubject() {
-        if (professorSubject != null && !professorSubject.isEmpty()) {
-            return currentUserName + " (" + professorSubject + ")";
-        }
         return currentUserName;
     }
 
@@ -447,7 +450,7 @@ public class MainDashboard extends JFrame {
         lblCat.setFont(new Font("Segoe UI", Font.BOLD, 12));
         lblCat.setForeground(new Color(51, 65, 85));
 
-        cmbCategoryFilter = new JComboBox<>(new String[]{"All", "Exams", "Events", "Urgent", "General"});
+        cmbCategoryFilter = new JComboBox<>(new String[]{"All", "Exams", "Academic", "Assignment", "Events", "Placement", "Urgent"});
         styleModernComboBox(cmbCategoryFilter, 102);
 
         LoginFrame.ModernButton btnRefresh = new LoginFrame.ModernButton("Refresh", new Color(71, 85, 105), new Color(51, 65, 85));
@@ -816,14 +819,6 @@ public class MainDashboard extends JFrame {
             return;
         }
         int modelRow = noticeTable.convertRowIndexToModel(row);
-        String noticeOwner = tableModel.getValueAt(modelRow, 4).toString();
-        if (!isCoordinator && !noticeOwner.equals(getFormattedAuthorWithSubject())) {
-            JOptionPane.showMessageDialog(this,
-                "Access Denied: This notice belongs to " + noticeOwner + ".\nYou can only edit or re-publish your own notices.",
-                "Permission Denied", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-
         editingNoticeId = (Integer) tableModel.getValueAt(modelRow, 0);
         txtAdminTitle.setText(tableModel.getValueAt(modelRow, 1).toString());
         cmbAdminCategory.setSelectedItem(tableModel.getValueAt(modelRow, 2).toString());
@@ -884,7 +879,7 @@ public class MainDashboard extends JFrame {
         row3Col.setMaximumSize(new Dimension(Integer.MAX_VALUE, 66));
         row3Col.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        cmbAdminCategory = new JComboBox<>(new String[]{"General", "Exams", "Events", "Urgent"});
+        cmbAdminCategory = new JComboBox<>(new String[]{"Exams", "Academic", "Assignment", "Events", "Placement"});
         styleModernComboBox(cmbAdminCategory, 0);
         cmbAdminCategory.setPreferredSize(new Dimension(0, 38));
 
@@ -946,7 +941,8 @@ public class MainDashboard extends JFrame {
 
             boolean success;
             if (editingNoticeId == null) {
-                success = noticeDAO.addNotice(title, desc, cat, prio, getFormattedAuthorWithSubject(), currentUsername, exp);
+                success = noticeDAO.addNotice(title, desc, cat, prio, getFormattedAuthorWithSubject(),
+                    currentUsername, professorSubject, exp);
             } else {
                 success = noticeDAO.updateNotice(editingNoticeId, title, desc, cat, prio, exp, currentUsername, isCoordinator);
             }
@@ -1024,20 +1020,13 @@ public class MainDashboard extends JFrame {
             }
             int modelRow = noticeTable.convertRowIndexToModel(row);
             int id = (int) tableModel.getValueAt(modelRow, 0);
-            String noticeOwner = tableModel.getValueAt(modelRow, 4).toString();
-
-            if (!isCoordinator && !noticeOwner.equals(getFormattedAuthorWithSubject())) {
-                JOptionPane.showMessageDialog(this,
-                    "Access Denied: This notice was published by " + noticeOwner + ".\nYou can only delete your own notices.",
-                    "Permission Denied", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-
             if (JOptionPane.showConfirmDialog(this, "Permanently delete your Notice #" + id + "?", "Confirm Delete", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
                 if (noticeDAO.deleteNotice(id, currentUsername, isCoordinator)) {
                     resetAdminForm();
                     loadDashboardData();
                     JOptionPane.showMessageDialog(this, "Your notice was deleted.");
+                } else {
+                    JOptionPane.showMessageDialog(this, "You do not have permission to delete this notice.", "Permission Denied", JOptionPane.ERROR_MESSAGE);
                 }
             }
         });

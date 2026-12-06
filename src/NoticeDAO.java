@@ -5,7 +5,7 @@ import java.util.List;
 public class NoticeDAO {
 
     public String[] authenticateUser(String username, String password, String requiredRole) throws SQLException {
-        String sql = "SELECT full_name, role FROM users WHERE username = ? AND password = ? AND role = ?";
+        String sql = "SELECT full_name, role, subject FROM users WHERE username = ? AND password = ? AND role = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, username);
@@ -13,7 +13,7 @@ public class NoticeDAO {
             ps.setString(3, requiredRole);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    return new String[]{rs.getString("full_name"), rs.getString("role")};
+                    return new String[]{rs.getString("full_name"), rs.getString("role"), rs.getString("subject")};
                 }
             }
         }
@@ -53,7 +53,7 @@ public class NoticeDAO {
 
     private List<Object[]> fetchNoticesByCondition(String condition, String role, String email) {
         List<Object[]> list = new ArrayList<>();
-        String sql = "SELECT id, title, category, priority, posted_by, expiry_date, description " +
+        String sql = "SELECT id, title, category, priority, posted_by, subject, expiry_date, description " +
                      "FROM notices WHERE " + condition + " " +
                      ("PROFESSOR".equals(role) ? "AND posted_by_email = ? " : "") +
                      "ORDER BY FIELD(priority, 'Urgent', 'Normal'), created_at DESC";
@@ -62,12 +62,17 @@ public class NoticeDAO {
             if ("PROFESSOR".equals(role)) ps.setString(1, email);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
+                    String postedBy = rs.getString("posted_by");
+                    String subject = rs.getString("subject");
+                    if (subject != null && !subject.isBlank() && !postedBy.contains("(")) {
+                        postedBy += " (" + subject + ")";
+                    }
                     list.add(new Object[]{
                         rs.getInt("id"),
                         rs.getString("title"),
                         rs.getString("category"),
                         rs.getString("priority"),
-                        rs.getString("posted_by"),
+                        postedBy,
                         rs.getDate("expiry_date").toString(),
                         rs.getString("description")
                     });
@@ -108,9 +113,9 @@ public class NoticeDAO {
     }
 
     public boolean addNotice(String title, String desc, String category, String priority, String postedBy,
-            String postedByEmail, String expiryDate) {
-        String sql = "INSERT INTO notices (title, description, category, priority, posted_by, posted_by_email, expiry_date) "
-                   + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+            String postedByEmail, String subject, String expiryDate) {
+        String sql = "INSERT INTO notices (title, description, category, priority, posted_by, posted_by_email, subject, expiry_date) "
+                   + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, title);
@@ -119,7 +124,9 @@ public class NoticeDAO {
             ps.setString(4, priority);
             ps.setString(5, postedBy);
             ps.setString(6, postedByEmail);
-            ps.setDate(7, Date.valueOf(expiryDate));
+            if (subject == null) ps.setNull(7, Types.VARCHAR);
+            else ps.setString(7, subject);
+            ps.setDate(8, Date.valueOf(expiryDate));
             return ps.executeUpdate() > 0;
         } catch (Exception e) {
             e.printStackTrace();

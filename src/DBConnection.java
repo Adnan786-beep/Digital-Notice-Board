@@ -54,11 +54,13 @@ public class DBConnection {
                     password VARCHAR(255) NOT NULL,
                     full_name VARCHAR(150) NOT NULL,
                     roll_no VARCHAR(30) NULL,
+                    subject VARCHAR(100) NULL,
                     role ENUM('STUDENT', 'PROFESSOR', 'COORDINATOR') NOT NULL
                 )
             """);
 
             ensureColumn(conn, "users", "roll_no", "VARCHAR(30) NULL");
+            ensureColumn(conn, "users", "subject", "VARCHAR(100) NULL");
             stmt.execute("ALTER TABLE users MODIFY COLUMN role ENUM('STUDENT', 'PROFESSOR', 'COORDINATOR') NOT NULL");
 
             stmt.execute("""
@@ -73,12 +75,14 @@ public class DBConnection {
                     expiry_date DATE NOT NULL,
                     attachment_name VARCHAR(255) NULL,
                     attachment_data MEDIUMTEXT NULL,
-                    posted_by_email VARCHAR(100) NULL
+                    posted_by_email VARCHAR(100) NULL,
+                    subject VARCHAR(100) NULL
                 )
             """);
 
             ensureNoticeAttachmentColumns(conn);
             ensureColumn(conn, "notices", "posted_by_email", "VARCHAR(100) NULL");
+            ensureColumn(conn, "notices", "subject", "VARCHAR(100) NULL");
             stmt.execute("ALTER TABLE notices ENGINE=InnoDB");
 
             stmt.execute("""
@@ -95,27 +99,49 @@ public class DBConnection {
             """);
 
             migrateLegacyAccounts(conn);
-            seedUser(conn, "adnan.nagarwala@gnims.com", "student123", "Adnan Nagarwala", "26MCA064", "STUDENT");
-            seedUser(conn, "ifrah.kampoo@gnims.com", "admin123", "Prof. Ifrah Kampoo (MCA Coordinator)", null, "COORDINATOR");
-            seedUser(conn, "mansi@gnims.com", "teacher123", "Prof. Mansi", null, "PROFESSOR");
-            seedUser(conn, "lohita@gnims.com", "teacher123", "Prof. Lohita", null, "PROFESSOR");
+            seedUser(conn, "adnan.nagarwala@gnims.com", "student123", "Adnan Nagarwala", "26MCA064", null, "STUDENT");
+            seedUser(conn, "ifrah.teacher@gnims.com", "teacher123", "Prof. Ifrah Kampoo (Advanced Java)", null, "Advanced Java", "PROFESSOR");
+            seedUser(conn, "ifrah.kampoo@gnims.com", "admin123", "Prof. Ifrah Kampoo (MCA Coordinator)", null, "MCA Coordinator", "COORDINATOR");
+            seedUser(conn, "mansi@gnims.com", "teacher123", "Prof. Mansi (SPM)", null, "Software Project Management (SPM)", "PROFESSOR");
+            seedUser(conn, "lohita@gnims.com", "teacher123", "Prof. Lohita (Digital Marketing)", null, "Digital Marketing", "PROFESSOR");
 
             stmt.execute("""
+                UPDATE notices
+                SET posted_by_email = REPLACE(LOWER(posted_by_email), '@gnims.edu.in', '@gnims.com')
+                WHERE LOWER(posted_by_email) LIKE '%@gnims.edu.in'
+            """);
+            stmt.execute("""
                 UPDATE notices SET posted_by_email = CASE
-                    WHEN LOWER(posted_by) LIKE '%ifrah kampoo%' THEN 'ifrah.kampoo@gnims.com'
+                    WHEN LOWER(posted_by) LIKE '%ifrah kampoo%' AND LOWER(posted_by) LIKE '%mca coordinator%' THEN 'ifrah.kampoo@gnims.com'
+                    WHEN LOWER(posted_by) LIKE '%ifrah kampoo%' THEN 'ifrah.teacher@gnims.com'
                     WHEN LOWER(posted_by) LIKE '%mansi%' THEN 'mansi@gnims.com'
                     WHEN LOWER(posted_by) LIKE '%lohita%' THEN 'lohita@gnims.com'
                     ELSE posted_by_email
                 END
                 WHERE posted_by_email IS NULL
             """);
+            stmt.execute("""
+                UPDATE notices n JOIN users u ON n.posted_by_email = u.username
+                SET n.subject = u.subject
+                WHERE n.subject IS NULL AND u.subject IS NOT NULL
+            """);
+            stmt.execute("""
+                UPDATE notices
+                SET category = CASE
+                    WHEN LOWER(category) = 'academics' THEN 'Academic'
+                    WHEN LOWER(category) = 'placements' THEN 'Placement'
+                    ELSE category
+                END
+                WHERE LOWER(category) IN ('academics', 'placements')
+            """);
 
             stmt.execute("""
                 INSERT IGNORE INTO notices
-                    (id, title, description, category, priority, posted_by, posted_by_email, expiry_date)
+                    (id, title, description, category, priority, posted_by, posted_by_email, subject, expiry_date)
                 VALUES
                     (1, 'Exam Schedule', 'Exam is from 20 nov', 'Exams', 'Urgent',
-                     'Prof. Ifrah Kampoo (MCA Coordinator)', 'ifrah.kampoo@gnims.com', DATE_ADD(CURDATE(), INTERVAL 30 DAY))
+                     'Prof. Ifrah Kampoo (Advanced Java)', 'ifrah.teacher@gnims.com', 'Advanced Java',
+                     DATE_ADD(CURDATE(), INTERVAL 30 DAY))
             """);
         }
     }
@@ -126,20 +152,30 @@ public class DBConnection {
                 UPDATE users
                 SET full_name = CASE
                         WHEN LOWER(username) LIKE 'ifrah.kampoo@%' THEN 'Prof. Ifrah Kampoo (MCA Coordinator)'
+                        WHEN LOWER(username) LIKE 'ifrah.teacher@%' THEN 'Prof. Ifrah Kampoo (Advanced Java)'
                         WHEN LOWER(username) LIKE 'adnan.nagarwala@%' THEN 'Adnan Nagarwala'
-                        WHEN LOWER(username) LIKE 'mansi@%' THEN 'Prof. Mansi'
-                        WHEN LOWER(username) LIKE 'lohita@%' THEN 'Prof. Lohita'
+                        WHEN LOWER(username) LIKE 'mansi@%' THEN 'Prof. Mansi (SPM)'
+                        WHEN LOWER(username) LIKE 'lohita@%' THEN 'Prof. Lohita (Digital Marketing)'
                         ELSE full_name
                     END,
                     password = CASE
                         WHEN LOWER(username) LIKE 'ifrah.kampoo@%' THEN 'admin123'
+                        WHEN LOWER(username) LIKE 'ifrah.teacher@%' THEN 'teacher123'
                         WHEN LOWER(username) LIKE 'adnan.nagarwala@%' THEN 'student123'
                         WHEN LOWER(username) LIKE 'mansi@%' OR LOWER(username) LIKE 'lohita@%' THEN 'teacher123'
                         ELSE password
                     END,
                     roll_no = CASE WHEN LOWER(username) LIKE 'adnan.nagarwala@%' THEN '26MCA064' ELSE roll_no END,
+                    subject = CASE
+                        WHEN LOWER(username) LIKE 'ifrah.kampoo@%' THEN 'MCA Coordinator'
+                        WHEN LOWER(username) LIKE 'ifrah.teacher@%' THEN 'Advanced Java'
+                        WHEN LOWER(username) LIKE 'mansi@%' THEN 'Software Project Management (SPM)'
+                        WHEN LOWER(username) LIKE 'lohita@%' THEN 'Digital Marketing'
+                        ELSE subject
+                    END,
                     role = CASE
                         WHEN LOWER(username) LIKE 'ifrah.kampoo@%' THEN 'COORDINATOR'
+                        WHEN LOWER(username) LIKE 'ifrah.teacher@%' THEN 'PROFESSOR'
                         WHEN LOWER(username) LIKE 'adnan.nagarwala@%' THEN 'STUDENT'
                         WHEN LOWER(username) LIKE 'mansi@%' OR LOWER(username) LIKE 'lohita@%' THEN 'PROFESSOR'
                         ELSE role
@@ -150,17 +186,21 @@ public class DBConnection {
         }
     }
 
-    private static void seedUser(Connection conn, String email, String password, String fullName, String rollNo, String role)
+    private static void seedUser(Connection conn, String email, String password, String fullName, String rollNo,
+            String subject, String role)
             throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(
-                "INSERT INTO users (username, password, full_name, roll_no, role) VALUES (?, ?, ?, ?, ?) "
-                + "ON DUPLICATE KEY UPDATE full_name = VALUES(full_name), roll_no = VALUES(roll_no), role = VALUES(role)")) {
+                "INSERT INTO users (username, password, full_name, roll_no, subject, role) VALUES (?, ?, ?, ?, ?, ?) "
+                + "ON DUPLICATE KEY UPDATE full_name = VALUES(full_name), roll_no = VALUES(roll_no), "
+                + "subject = VALUES(subject), role = VALUES(role)")) {
             ps.setString(1, email);
             ps.setString(2, password);
             ps.setString(3, fullName);
             if (rollNo == null) ps.setNull(4, java.sql.Types.VARCHAR);
             else ps.setString(4, rollNo);
-            ps.setString(5, role);
+            if (subject == null) ps.setNull(5, java.sql.Types.VARCHAR);
+            else ps.setString(5, subject);
+            ps.setString(6, role);
             ps.executeUpdate();
         }
     }

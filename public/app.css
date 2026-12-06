@@ -26,6 +26,9 @@ button:focus-visible { outline: 2px solid #7698b1; outline-offset: 2px; }
 .login-heading h1 { margin: 0; color: #26394b; font-size: 26px; font-weight: 700; line-height: 1.2; }
 .login-heading p:last-child { margin: 8px 0 0; color: #647282; font-size: 14px; line-height: 1.5; }
 .login-card { width: 100%; max-width: 560px; padding: 30px 40px; border: 1px solid #dfe4e9; border-radius: 16px; background: #fff; box-shadow: 0 12px 32px rgba(23, 53, 83, .1); }
+.service-notice { margin-top: 20px; padding: 14px 16px; border: 1px solid #dfe4e9; border-radius: 12px; background: #f7f9fa; color: #465769; font-size: 14px; line-height: 1.6; }
+.service-notice strong { color: #26394b; }
+.service-notice p { margin: 6px 0 0; }
 .role-select-wrap { position: relative; margin: 3px 0 9px; }
 .role-select-icon { position: absolute; z-index: 1; left: 13px; top: 14px; width: 18px; height: 18px; color: #6f8090; pointer-events: none; }
 .role-select { width: 100%; min-height: 46px; padding: 10px 42px 10px 42px; border: 1px solid #ccd4dc; border-radius: 12px; outline: none; appearance: none; background-color: #fff; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364758b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; color: #26394b; font-size: 14px; font-weight: 500; cursor: pointer; transition: border-color .15s, box-shadow .15s; }

@@ -8,14 +8,14 @@ The database-backed Java portal seeds these GNIMS accounts: `adnan.nagarwala@gni
 
 ## Run locally
 
-Install dependencies and run the Vercel development server with the required database and session environment variables configured locally:
+Install dependencies, configure the required database and session environment variables in `.env.local`, and start the local web app:
 
 ```powershell
 npm install
-npx vercel dev
+npm run dev
 ```
 
-Put `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`, and a random `SESSION_SECRET` (at least 32 characters) in `.env.local`; set `DB_PORT` or `DB_SSL_CA` if your MySQL host requires them. The local sign-in page must be served by `vercel dev` so `/api/login` and `/api/session` are available. Opening `public/index.html` or serving it with a static-only server will produce an authentication-service error because it cannot run those API routes. Never commit `.env.local` or database credentials.
+Put `DB_HOST`, `DB_NAME`, `DB_USER`, and a random `SESSION_SECRET` (at least 32 characters) in `.env.local`. Set `DB_PASS` to your MySQL password; it may be empty for a passwordless local account. Set `DB_PORT` or `DB_SSL_CA` if your MySQL host requires them. For local MySQL without SSL, set `DB_SSL=false`. The local server binds to `127.0.0.1` and serves the API routes as well as the frontend. Opening `public/index.html` or using a static-only server will produce an authentication-service error because it cannot run those API routes. Never commit `.env.local` or database credentials.
 
 The browser UI uses the Vercel API for sign-in, session restoration, sign-out, and password changes. Notice data, comments, and attachments in the static browser UI remain local to each browser; use the Java/MySQL server for shared notice publishing, role-based notice permissions, attachments, and comments. **Forgot password?** displays contact guidance only; it does not send a reset email.
 

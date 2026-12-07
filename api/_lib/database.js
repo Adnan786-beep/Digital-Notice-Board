@@ -10,10 +10,11 @@ function getPool() {
     host: process.env.DB_HOST && process.env.DB_HOST.trim(),
     database: process.env.DB_NAME && process.env.DB_NAME.trim(),
     user: process.env.DB_USER && process.env.DB_USER.trim(),
-    password: process.env.DB_PASS || process.env.DB_PASSWORD,
+    password: process.env.DB_PASS ?? process.env.DB_PASSWORD,
     port: Number(process.env.DB_PORT || "3306")
   };
-  const missing = ["host", "database", "user", "password"].filter(name => !config[name]);
+  const missing = ["host", "database", "user"].filter(name => !config[name]);
+  if (config.password === undefined) missing.push("password");
   if (missing.length) {
     const envNames = missing.map(name => ({
       host: "DB_HOST",

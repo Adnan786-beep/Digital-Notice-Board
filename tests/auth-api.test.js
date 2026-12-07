@@ -145,3 +145,21 @@ test("login initializes Aiven MySQL auth and returns safe DB errors", async () =
   assert.equal(passwordResponse.body.success, true);
   assert.equal(user.password, "student456");
 });
+
+test("accepts an empty DB_PASS for passwordless local MySQL", () => {
+  const previousDbPass = process.env.DB_PASS;
+  const previousDbPassword = process.env.DB_PASSWORD;
+  try {
+    process.env.DB_PASS = "";
+    delete process.env.DB_PASSWORD;
+    delete require.cache[databasePath];
+    require(databasePath).getPool();
+    assert.equal(poolOptions.password, "");
+  } finally {
+    if (previousDbPass === undefined) delete process.env.DB_PASS;
+    else process.env.DB_PASS = previousDbPass;
+    if (previousDbPassword === undefined) delete process.env.DB_PASSWORD;
+    else process.env.DB_PASSWORD = previousDbPassword;
+    delete require.cache[databasePath];
+  }
+});

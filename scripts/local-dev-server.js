@@ -1,13 +1,120 @@
+const crypto = require("node:crypto");
 const fs = require("node:fs/promises");
 const http = require("node:http");
 const path = require("node:path");
+const { createSessionCookie } = require("../api/_lib/session");
+const { readJson } = require("../api/_lib/http");
 
 const publicDirectory = path.resolve(__dirname, "..", "public");
 const host = "127.0.0.1";
 const port = Number(process.env.PORT || "3000");
 const maxRequestBytes = 64 * 1024;
+const demoAccounts = new Map([
+  {
+    id: 1,
+    username: "adnan.nagarwala@gnims.com",
+    password: "student123",
+    full_name: "Adnan Nagarwala",
+    role: "STUDENT",
+    roll_no: "26MCA064",
+    subject: null
+  },
+  {
+    id: 2,
+    username: "ifrah.teacher@gnims.com",
+    password: "teacher123",
+    full_name: "Prof. Ifrah Kampoo (Advanced Java)",
+    role: "PROFESSOR",
+    roll_no: null,
+    subject: "Advanced Java"
+  },
+  {
+    id: 3,
+    username: "mansi@gnims.com",
+    password: "teacher123",
+    full_name: "Prof. Mansi (SPM)",
+    role: "PROFESSOR",
+    roll_no: null,
+    subject: "Software Project Management (SPM)"
+  },
+  {
+    id: 4,
+    username: "lohita@gnims.com",
+    password: "teacher123",
+    full_name: "Prof. Lohita (Digital Marketing)",
+    role: "PROFESSOR",
+    roll_no: null,
+    subject: "Digital Marketing"
+  },
+  {
+    id: 5,
+    username: "ifrah.kampoo@gnims.com",
+    password: "admin123",
+    full_name: "Prof. Ifrah Kampoo (MCA Coordinator)",
+    role: "COORDINATOR",
+    roll_no: null,
+    subject: "MCA Coordinator"
+  }
+].map(user => [user.username, user]));
+
+function demoLogin(req, res) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return sendJson(res, 405, { success: false, code: "METHOD_NOT_ALLOWED", message: "Method not allowed." });
+  }
+
+  let input = readJson(req);
+  if (!input || typeof input !== "object" || Array.isArray(input)) input = {};
+  const username = typeof input.username === "string" ? input.username.trim().toLowerCase() : "";
+  const password = typeof input.password === "string" ? input.password : "";
+  const role = typeof input.role === "string" ? input.role.trim().toUpperCase() : "";
+  if (!username || !password) {
+    return sendJson(res, 400, {
+      success: false,
+      code: "EMPTY_FIELDS",
+      message: "Please enter both your GNIMS email address and password to continue."
+    });
+  }
+
+  const user = demoAccounts.get(username);
+  if (!user || user.password !== password) {
+    return sendJson(res, 401, {
+      success: false,
+      code: "INVALID_CREDENTIALS",
+      message: "Authentication failed. The email address or password you entered is incorrect. Please verify your credentials and try again."
+    });
+  }
+  if (user.role !== role) {
+    return sendJson(res, 403, {
+      success: false,
+      code: "ROLE_MISMATCH",
+      message: "Access denied for the selected portal role. Please select your assigned role from the dropdown and sign in again."
+    });
+  }
+
+  res.setHeader("Set-Cookie", createSessionCookie(user));
+  return sendJson(res, 200, {
+    success: true,
+    user: {
+      username: user.username,
+      fullName: user.full_name,
+      role: user.role,
+      rollNo: user.roll_no,
+      subject: user.subject
+    }
+  });
+}
+
+const demoMode = process.env.DEMO_MODE === "true";
+if (demoMode) {
+  if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
+    process.env.SESSION_SECRET = crypto.randomBytes(32).toString("hex");
+  }
+  console.warn("Local demo authentication enabled; do not use it for production.");
+}
+
 const apiRoutes = new Map([
-  ["/api/login", require("../api/login")],
+  ["/api/login", demoMode ? demoLogin : require("../api/login")],
   ["/api/session", require("../api/session")],
   ["/api/logout", require("../api/logout")],
   ["/api/change-password", require("../api/change-password")]

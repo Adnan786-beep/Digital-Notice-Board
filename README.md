@@ -17,6 +17,8 @@ npm run dev
 
 Put `DB_HOST`, `DB_NAME`, `DB_USER`, and a random `SESSION_SECRET` (at least 32 characters) in `.env.local`. Set `DB_PASS` to your MySQL password; it may be empty for a passwordless local account. Set `DB_PORT` or `DB_SSL_CA` if your MySQL host requires them. For local MySQL without SSL, set `DB_SSL=false`. The local server binds to `127.0.0.1` and serves the API routes as well as the frontend. Opening `public/index.html` or using a static-only server will produce an authentication-service error because it cannot run those API routes. Never commit `.env.local` or database credentials.
 
+For a local screenshot/demo without MySQL, set `DEMO_MODE=true` in `.env.local` and restart `npm run dev`. This enables local-only demo sign-in in the development server (it does not affect Vercel or save account changes). Use `adnan.nagarwala@gnims.com` / `student123` with the Student role, or `ifrah.teacher@gnims.com` / `teacher123` with the Teacher / Professor role. Demo mode is for local screenshots only, not production authentication.
+
 The browser UI uses the Vercel API for sign-in, session restoration, sign-out, and password changes. Notice data, comments, and attachments in the static browser UI remain local to each browser; use the Java/MySQL server for shared notice publishing, role-based notice permissions, attachments, and comments. **Forgot password?** displays contact guidance only; it does not send a reset email.
 
 ## Deploy to Vercel
